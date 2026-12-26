@@ -30,3 +30,5 @@ htmlcov/
 
 # Logs / temporary files
 *.log
+
+data/*
