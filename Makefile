@@ -8,5 +8,5 @@ venv:
 test:
 	PYTHONPATH=src ./venv_stocks_screenshots/bin/python bin/run/replace_fields.py \
 	"data/screenshots/demo/IMG_9414.PNG" \
-	'{"order_limit": "5.78", "buy_market": false}' \
+	'{"order_limit": "125.78", "buy_market": false}' \
 	"data/screenshots/results/261226Test01.png"

@@ -106,6 +106,22 @@ This erases the `@12.35 LMT` segment and pastes `MKT`, using the region
 definition in [`data/layout/order_row.json`](data/layout/order_row.json)
 (the `MKT` glyphs are learned from [`IMG_9415.PNG`](data/screenshots/demo/IMG_9415.PNG)).
 
+## Values of a different length
+
+The value does not have to keep the same number of characters as `12.35`. For
+example, a shorter price works too:
+
+```bash
+PYTHONPATH=src ./venv_stocks_screenshots/bin/python bin/run/replace_fields.py \
+  "data/screenshots/demo/IMG_9414.PNG" \
+  '{"order_limit": "5.78"}' \
+  "data/screenshots/results/order_578.png"
+```
+
+Values of a different length are re-rendered left-aligned after `@`, using each
+digit glyph and a fixed advance gap. This is approximate (the font has variable
+kerning) but produces a clean, readable number.
+
 ## Required Python libraries (summary)
 
 - `numpy` — array/mask operations.
