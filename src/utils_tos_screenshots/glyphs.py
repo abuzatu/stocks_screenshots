@@ -6,7 +6,7 @@ is found as a contiguous run of bright columns.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -142,10 +142,22 @@ def get_glyph(
     if char in field_.value:
         glyph = current_glyphs[field_.value.index(char)]
     else:
+        if char not in field_.glyph_sources:
+            raise KeyError(
+                f"No glyph source for character {char!r} in field "
+                f"'{field_.name}'. Add it to the field 'glyph_sources' in the "
+                f"layout JSON (an image whose field value contains {char!r})."
+            )
         source = field_.glyph_sources[char]
         src_image = io.load_image(Path(source["image"]))
         src_value = str(source["value"])
-        src_glyphs = segment_field(src_image, field_, src_value)
+        src_field = field_
+        if "bbox" in source:
+            bx, by, bw, bh = source["bbox"]
+            src_field = replace(
+                field_, x=int(bx), y=int(by), w=int(bw), h=int(bh)
+            )
+        src_glyphs = segment_field(src_image, src_field, src_value)
         glyph = src_glyphs[src_value.index(char)]
 
     cache[key] = glyph

@@ -2,10 +2,10 @@
 
 This project modifies ThinkOrSwim (TOS) mobile screenshots by replacing one
 numeric field at a time, using digit glyphs learned from the same field/font in
-the other screenshots.
+other screenshots.
 
-We use a local Python virtual environment (not poetry) for these tools. The
-environment is named `venv_stocks_screenshots`.
+We use a local Python virtual environment (not poetry) named
+`venv_stocks_screenshots`.
 
 ## 1. Create the environment and install libraries (first time only)
 
@@ -13,16 +13,8 @@ environment is named `venv_stocks_screenshots`.
 make venv
 ```
 
-This creates `venv_stocks_screenshots` and installs the required libraries:
-`numpy`, `Pillow`, `matplotlib`, and `jupyter`.
-
-If you prefer to do it by hand:
-
-```bash
-python3 -m venv venv_stocks_screenshots
-./venv_stocks_screenshots/bin/python -m pip install --upgrade pip
-./venv_stocks_screenshots/bin/pip install numpy Pillow matplotlib jupyter
-```
+This creates `venv_stocks_screenshots` and installs: `numpy`, `Pillow`,
+`matplotlib`, and `jupyter`.
 
 ## 2. Run the replacement (once per test)
 
@@ -30,7 +22,7 @@ python3 -m venv venv_stocks_screenshots
 make test
 ```
 
-`make test` runs this command:
+`make test` runs:
 
 ```bash
 PYTHONPATH=src ./venv_stocks_screenshots/bin/python bin/run/replace_fields.py \
@@ -51,26 +43,53 @@ open data/screenshots/results/261226Test01.png
 2. A JSON mapping from field name to the new value, e.g. `{"order_limit": "12.37"}`.
 3. The full output image path, e.g. `data/screenshots/results/261226Test01.png`.
 
-## 3. Run manually (optional)
+Optional flag: `--layout data/layout/order_limit.json` to use a different field layout.
 
-```bash
-source venv_stocks_screenshots/bin/activate
-export PYTHONPATH="$(pwd)/src"
-python bin/run/replace_fields.py \
-  "data/screenshots/demo/IMG_9414.PNG" \
-  '{"order_limit": "12.37"}' \
-  "data/screenshots/results/261226Test01.png"
-```
-
-## 4. Run the step-by-step notebook (optional)
+## 3. Run the step-by-step notebook (optional)
 
 ```bash
 source venv_stocks_screenshots/bin/activate
 jupyter notebook notebooks/tos_screenshots.ipynb
 ```
 
-The notebook shows each step: the field region of interest (ROI), the digit
-glyph segmentation, and a before/after image, so every step can be verified.
+The notebook shows each step: the field crop, the character segmentation, the
+field box, and a before/after image.
+
+## How the glyph learning works
+
+A field is a fixed rectangle stored in the layout JSON
+([`data/layout/order_limit.json`](data/layout/order_limit.json)), together with
+the value it currently shows:
+
+```json
+"order_limit": {
+  "x": 164, "y": 566, "w": 93, "h": 30,
+  "value": "12.35"
+}
+```
+
+On run, the code:
+
+1. Crops the rectangle and detects text as bright pixels on the dark background.
+2. Splits the value into one glyph per character by finding separated bright columns.
+3. Keeps characters that are already in the current value.
+4. For any other character, looks it up in `glyph_sources`.
+
+Each entry in `glyph_sources` says which screenshot contains that digit, what
+its whole value is, and (optionally) the digit region if that screenshot shows
+the price at a different position (for example a different screen):
+
+```json
+"6": {
+  "image": "data/screenshots/demo/IMG_9446.PNG",
+  "value": "12.36",
+  "bbox": [164, 615, 94, 30]
+}
+```
+
+To add a new digit, drop its screenshot into `data/screenshots/demo/` and add
+an entry under `glyph_sources`. If a needed digit is missing, the script raises
+a clear error telling you which character needs a source.
 
 ## Required Python libraries (summary)
 

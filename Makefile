@@ -6,4 +6,4 @@ venv:
 	./venv_stocks_screenshots/bin/pip install numpy Pillow matplotlib jupyter
 
 test:
-	PYTHONPATH=src ./venv_stocks_screenshots/bin/python bin/run/replace_fields.py "data/screenshots/demo/IMG_9414.PNG" '{"order_limit": "12.37"}' "data/screenshots/results/261226Test01.png"
+	PYTHONPATH=src ./venv_stocks_screenshots/bin/python bin/run/replace_fields.py "data/screenshots/demo/IMG_9414.PNG" '{"order_limit": "19.41"}' "data/screenshots/results/261226Test01.png"
