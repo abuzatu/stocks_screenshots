@@ -1,0 +1,27 @@
+[tool.poetry]
+name = "template-fast-api"
+version = "0.1.0"
+description = "template for Docker with FastAPI"
+authors = ["Adrian Buzatu"]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.11"
+numpy = "^1.26.3"
+pandas = "^2.1.4"
+matplotlib = "^3.8.2"
+seaborn = "^0.13.1"
+jupyter = "^1.0.0"
+ipython = "^8.20.0"
+python-dotenv = {extras = ["cli"], version = "^1.0.0"}
+fastapi = "^0.109.0"
+streamlit = "^1.30.0"
+mypy = "^1.8.0"
+uvicorn = "^0.25.0"
+requests = "^2.31.0"
+types-requests = "^2.31.0.20240106"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
