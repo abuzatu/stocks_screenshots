@@ -12,7 +12,7 @@ Examples:
 
     python bin/run/replace_fields.py \\
         "data/screenshots/demo/IMG_9414.PNG" \\
-        "@data/layout/test_config.jsonc" \\
+        "@configs/test_config.jsonc" \\
         "data/screenshots/results/out.png"
 """
 from __future__ import annotations
@@ -24,8 +24,8 @@ from pathlib import Path
 
 from utils_tos_screenshots import io, layout, replace, segments
 
-DEFAULT_LAYOUT = "data/layout/order_limit.json"
-DEFAULT_SEGMENTS = "data/layout/order_row.json"
+DEFAULT_LAYOUT = "configs/order_limit.json"
+DEFAULT_SEGMENTS = "configs/order_row.json"
 
 
 def _parse_jsonc(text: str) -> dict:

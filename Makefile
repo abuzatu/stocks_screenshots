@@ -8,5 +8,5 @@ venv:
 test:
 	PYTHONPATH=src ./venv_stocks_screenshots/bin/python bin/run/replace_fields.py \
 	"data/screenshots/demo/IMG_9414.PNG" \
-	"@data/layout/test_config.jsonc" \
+	"@configs/test_config.jsonc" \
 	"data/screenshots/results/261226Test01.png"

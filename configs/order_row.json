@@ -1,0 +1,19 @@
+{
+    "buy_market": {
+        "erase": [
+            133,
+            566,
+            208,
+            32
+        ],
+        "source": {
+            "image": "data/screenshots/demo/IMG_9415.PNG",
+            "bbox": [
+                134,
+                569,
+                74,
+                25
+            ]
+        }
+    }
+}

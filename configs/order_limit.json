@@ -1,0 +1,146 @@
+{
+    "fields": {
+        "order_limit": {
+            "x": 164,
+            "y": 566,
+            "w": 93,
+            "h": 30,
+            "value": "12.35",
+            "glyph_sources": {
+                "0": {
+                    "image": "data/screenshots/demo/IMG_9444.PNG",
+                    "value": "12.30",
+                    "bbox": [
+                        164,
+                        615,
+                        94,
+                        30
+                    ]
+                },
+                "4": {
+                    "image": "data/screenshots/demo/IMG_9445.PNG",
+                    "value": "12.34",
+                    "bbox": [
+                        164,
+                        615,
+                        94,
+                        30
+                    ]
+                },
+                "6": {
+                    "image": "data/screenshots/demo/IMG_9446.PNG",
+                    "value": "12.36",
+                    "bbox": [
+                        164,
+                        615,
+                        94,
+                        30
+                    ]
+                },
+                "7": {
+                    "image": "data/screenshots/demo/IMG_9418.PNG",
+                    "value": "11.97"
+                },
+                "8": {
+                    "image": "data/screenshots/demo/IMG_9447.PNG",
+                    "value": "12.38",
+                    "bbox": [
+                        164,
+                        615,
+                        94,
+                        30
+                    ]
+                },
+                "9": {
+                    "image": "data/screenshots/demo/IMG_9448.PNG",
+                    "value": "12.39",
+                    "bbox": [
+                        164,
+                        615,
+                        94,
+                        30
+                    ]
+                }
+            }
+        },
+        "filled_price": {
+            "boxes": [
+                [
+                    925,
+                    984,
+                    102,
+                    32
+                ],
+                [
+                    1021,
+                    1134,
+                    102,
+                    32
+                ]
+            ],
+            "value": "12.35",
+            "glyph_sources": {
+                "0": {
+                    "image": "data/screenshots/demo/IMG_9415.PNG",
+                    "value": "9.03",
+                    "bbox": [
+                        942,
+                        982,
+                        90,
+                        36
+                    ]
+                },
+                "4": {
+                    "image": "data/screenshots/demo/IMG_9421.PNG",
+                    "value": "79.41",
+                    "bbox": [
+                        925,
+                        982,
+                        101,
+                        36
+                    ]
+                },
+                "6": {
+                    "image": "data/screenshots/demo/IMG_9449.PNG",
+                    "value": "12.69",
+                    "bbox": [
+                        922,
+                        982,
+                        107,
+                        36
+                    ]
+                },
+                "7": {
+                    "image": "data/screenshots/demo/IMG_9418.PNG",
+                    "value": "11.97",
+                    "bbox": [
+                        932,
+                        982,
+                        96,
+                        36
+                    ]
+                },
+                "8": {
+                    "image": "data/screenshots/demo/IMG_9437.PNG",
+                    "value": "11.98",
+                    "bbox": [
+                        928,
+                        984,
+                        100,
+                        32
+                    ]
+                },
+                "9": {
+                    "image": "data/screenshots/demo/IMG_9437.PNG",
+                    "value": "11.98",
+                    "bbox": [
+                        928,
+                        984,
+                        100,
+                        32
+                    ]
+                }
+            }
+        }
+    }
+}

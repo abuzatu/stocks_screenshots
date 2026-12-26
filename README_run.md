@@ -27,7 +27,7 @@ make test
 ```bash
 PYTHONPATH=src ./venv_stocks_screenshots/bin/python bin/run/replace_fields.py \
   "data/screenshots/demo/IMG_9414.PNG" \
-  "@data/layout/test_config.jsonc" \
+  "@configs/test_config.jsonc" \
   "data/screenshots/results/261226Test01.png"
 ```
 
@@ -44,7 +44,7 @@ open data/screenshots/results/261226Test01.png
 
 1. The original screenshot path.
 2. Inline JSON config, e.g. `{"order_limit": "12.37"}`, or a config-file
-   reference starting with `@`, e.g. `@data/layout/test_config.jsonc`.
+   reference starting with `@`, e.g. `@configs/test_config.jsonc`.
    Config files accept `#` and `//` comments plus trailing commas, so you can
    keep every parameter and comment out the lines you don't need:
 
@@ -73,7 +73,7 @@ field box, and a before/after image.
 ## How the glyph learning works
 
 A field is a fixed rectangle stored in the layout JSON
-([`data/layout/order_limit.json`](data/layout/order_limit.json)), together with
+([`configs/order_limit.json`](configs/order_limit.json)), together with
 the value it currently shows:
 
 ```json
@@ -118,7 +118,7 @@ PYTHONPATH=src ./venv_stocks_screenshots/bin/python bin/run/replace_fields.py \
 ```
 
 This erases the `@12.35 LMT` segment and pastes `MKT`, using the region
-definition in [`data/layout/order_row.json`](data/layout/order_row.json)
+definition in [`configs/order_row.json`](configs/order_row.json)
 (the `MKT` glyphs are learned from [`IMG_9415.PNG`](data/screenshots/demo/IMG_9415.PNG)).
 
 ## Values of a different length

@@ -11,7 +11,7 @@ from __future__ import annotations
 from utils_tos_screenshots import io, layout, replace
 
 IMAGE = "data/screenshots/demo/IMG_9414.PNG"
-LAYOUT = "data/layout/order_limit.json"
+LAYOUT = "configs/order_limit.json"
 OUT_DIR = "data/screenshots/results"
 
 

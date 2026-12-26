@@ -31,4 +31,5 @@ htmlcov/
 # Logs / temporary files
 *.log
 
-data/*
+# Screenshot data (input images and generated results) is not tracked
+data/screenshots/
