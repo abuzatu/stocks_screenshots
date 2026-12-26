@@ -48,6 +48,7 @@ def _paste_glyph(image: np.ndarray, src: glyphs.Glyph, target: glyphs.Glyph) -> 
 
 def replace_field(image: np.ndarray, field_: Field, new_value: str) -> np.ndarray:
     """Replace the value of a single field, returning a new image array."""
+    new_value = str(new_value)
     if len(new_value) != len(field_.value):
         raise ValueError(
             f"Field '{field_.name}': old value '{field_.value}' and new value "

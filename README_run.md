@@ -91,6 +91,21 @@ To add a new digit, drop its screenshot into `data/screenshots/demo/` and add
 an entry under `glyph_sources`. If a needed digit is missing, the script raises
 a clear error telling you which character needs a source.
 
+## Changing the order type (e.g. buy market)
+
+To turn the order row into a market order (`BUY MKT`), pass the boolean option:
+
+```bash
+PYTHONPATH=src ./venv_stocks_screenshots/bin/python bin/run/replace_fields.py \
+  "data/screenshots/demo/IMG_9414.PNG" \
+  '{"buy_market": true}' \
+  "data/screenshots/results/buy_market.png"
+```
+
+This erases the `@12.35 LMT` segment and pastes `MKT`, using the region
+definition in [`data/layout/order_row.json`](data/layout/order_row.json)
+(the `MKT` glyphs are learned from [`IMG_9415.PNG`](data/screenshots/demo/IMG_9415.PNG)).
+
 ## Required Python libraries (summary)
 
 - `numpy` — array/mask operations.
