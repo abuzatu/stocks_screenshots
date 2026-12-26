@@ -1,30 +1,26 @@
 """Replace field values in a TOS screenshot.
 
-Supports two kinds of config keys:
-
-- Field replacements, e.g. ``{"order_limit": "12.37"}``.
-- The boolean option ``{"buy_market": true}``, which swaps the order row to a
-  market order (``BUY MKT``).
-
-Usage:
-    python bin/run/replace_fields.py \\
-        <initial_image> '<fields_json>' <output_image>
+The second argument is either an inline JSON object or, when it starts with
+``@``, the path of a JSON file (which may contain ``#`` or ``//`` comments and
+trailing commas).
 
 Examples:
     python bin/run/replace_fields.py \\
         "data/screenshots/demo/IMG_9414.PNG" \\
         '{"order_limit": "12.37"}' \\
-        "data/screenshots/results/261226Test01.png"
+        "data/screenshots/results/out.png"
 
     python bin/run/replace_fields.py \\
         "data/screenshots/demo/IMG_9414.PNG" \\
-        '{"buy_market": true}' \\
-        "data/screenshots/results/buy_market.png"
+        "@data/layout/test_config.jsonc" \\
+        "data/screenshots/results/out.png"
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
+from pathlib import Path
 
 from utils_tos_screenshots import io, layout, replace, segments
 
@@ -32,12 +28,26 @@ DEFAULT_LAYOUT = "data/layout/order_limit.json"
 DEFAULT_SEGMENTS = "data/layout/order_row.json"
 
 
+def _parse_jsonc(text: str) -> dict:
+    """Parse JSON while ignoring ``#``/``//`` line comments and trailing commas."""
+    lines = [ln for ln in text.splitlines() if not ln.strip().startswith(("#", "//"))]
+    cleaned = "\n".join(lines)
+    cleaned = re.sub(r",\s*([}\]])", r"\1", cleaned)
+    return json.loads(cleaned)
+
+
+def _load_config(spec: str) -> dict:
+    if spec.startswith("@"):
+        return _parse_jsonc(Path(spec[1:]).read_text())
+    return _parse_jsonc(spec)
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Replace TOS screenshot fields.")
     parser.add_argument("initial_image", help="Path to the original screenshot.")
     parser.add_argument(
         "fields_json",
-        help="JSON config, e.g. '{\"order_limit\": \"12.37\"}' or '{\"buy_market\": true}'.",
+        help="Inline JSON config, or @path/to/config.jsonc (comments allowed in the file).",
     )
     parser.add_argument("output_image", help="Full path of the output image.")
     parser.add_argument(
@@ -57,7 +67,7 @@ def main() -> None:
     args = parse_args()
 
     fields = layout.load_layout(args.layout)
-    config = json.loads(args.fields_json)
+    config = _load_config(args.fields_json)
 
     image = io.load_image(args.initial_image)
     print(f"Loaded {args.initial_image} with shape {image.shape}")

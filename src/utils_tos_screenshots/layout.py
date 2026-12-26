@@ -1,8 +1,8 @@
 """Field layout configuration.
 
-A "field" is a rectangular region of a screenshot that renders a value
-(e.g. the limit price). Field regions and their rendered text live in a JSON
-file so new fields can be added without changing code.
+A "field" is an editable text region. It can appear at one or more positions
+on screen (for example the filled price appears in two table rows), so each
+field holds a list of boxes plus the value currently rendered there.
 """
 from __future__ import annotations
 
@@ -13,32 +13,32 @@ from typing import Any
 
 import numpy as np
 
+Box = tuple[int, int, int, int]  # (x, y, w, h)
+
 
 @dataclass(frozen=True)
 class Field:
-    """One editable text region in a screenshot."""
+    """One editable text region, possibly at several screen positions."""
 
     name: str
-    x: int
-    y: int
-    w: int
-    h: int
+    boxes: tuple[Box, ...]
     value: str
     glyph_sources: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     @property
-    def bbox(self) -> tuple[int, int, int, int]:
-        """Return ``(x, y, w, h)`` of the field region."""
-        return (self.x, self.y, self.w, self.h)
+    def bbox(self) -> Box:
+        """Return the first box (convenience for single-box fields)."""
+        return self.boxes[0]
 
 
 def _field_from_dict(name: str, cfg: dict[str, Any]) -> Field:
+    raw_boxes = cfg.get("boxes")
+    if raw_boxes is None:
+        raw_boxes = [[cfg["x"], cfg["y"], cfg["w"], cfg["h"]]]
+    boxes = tuple((int(b[0]), int(b[1]), int(b[2]), int(b[3])) for b in raw_boxes)
     return Field(
         name=name,
-        x=int(cfg["x"]),
-        y=int(cfg["y"]),
-        w=int(cfg["w"]),
-        h=int(cfg["h"]),
+        boxes=boxes,
         value=str(cfg["value"]),
         glyph_sources=cfg.get("glyph_sources", {}),
     )
@@ -51,18 +51,18 @@ def load_layout(path: str | Path) -> dict[str, Field]:
 
 
 def crop(image: np.ndarray, field_: Field) -> np.ndarray:
-    """Crop the image to a field region."""
+    """Crop the image to a field's first box."""
     x, y, w, h = field_.bbox
     return image[y : y + h, x : x + w].copy()
 
 
 def draw_field_boxes(image: np.ndarray, fields: dict[str, Field]) -> np.ndarray:
-    """Return a copy of the image with a red rectangle around each field."""
+    """Return a copy of the image with a red rectangle around every field box."""
     out = image.copy()
     for f in fields.values():
-        x, y, w, h = f.bbox
-        out[y, x : x + w] = (255, 0, 0)
-        out[y + h, x : x + w] = (255, 0, 0)
-        out[y : y + h, x] = (255, 0, 0)
-        out[y : y + h, x + w] = (255, 0, 0)
+        for x, y, w, h in f.boxes:
+            out[y, x : x + w] = (255, 0, 0)
+            out[y + h, x : x + w] = (255, 0, 0)
+            out[y : y + h, x] = (255, 0, 0)
+            out[y : y + h, x + w] = (255, 0, 0)
     return out

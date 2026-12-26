@@ -27,9 +27,12 @@ make test
 ```bash
 PYTHONPATH=src ./venv_stocks_screenshots/bin/python bin/run/replace_fields.py \
   "data/screenshots/demo/IMG_9414.PNG" \
-  '{"order_limit": "12.37"}' \
+  "@data/layout/test_config.jsonc" \
   "data/screenshots/results/261226Test01.png"
 ```
+
+`make test` currently changes the filled prices to `12.98` while leaving the
+`BUY @12.35 LMT` order row untouched.
 
 Show the result:
 
@@ -40,10 +43,22 @@ open data/screenshots/results/261226Test01.png
 ## CLI arguments
 
 1. The original screenshot path.
-2. A JSON mapping from field name to the new value, e.g. `{"order_limit": "12.37"}`.
+2. Inline JSON config, e.g. `{"order_limit": "12.37"}`, or a config-file
+   reference starting with `@`, e.g. `@data/layout/test_config.jsonc`.
+   Config files accept `#` and `//` comments plus trailing commas, so you can
+   keep every parameter and comment out the lines you don't need:
+
+   ```jsonc
+   {
+     // "order_limit": "125.78",
+     "buy_market": false,
+     "filled_price": "12.98"
+   }
+   ```
+
 3. The full output image path, e.g. `data/screenshots/results/261226Test01.png`.
 
-Optional flag: `--layout data/layout/order_limit.json` to use a different field layout.
+Optional flags: `--layout` and `--segments`.
 
 ## 3. Run the step-by-step notebook (optional)
 

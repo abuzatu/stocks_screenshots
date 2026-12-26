@@ -6,7 +6,7 @@ is found as a contiguous run of bright columns.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -76,9 +76,14 @@ def _column_runs(mask: np.ndarray) -> list[tuple[int, int]]:
     return runs
 
 
-def segment_field(image: np.ndarray, field_: Field, value: str) -> list[Glyph]:
-    """Split a field region into one glyph per character of ``value``."""
-    x, y, w, h = field_.bbox
+def segment_field(
+    image: np.ndarray,
+    field_: Field,
+    value: str,
+    bbox: tuple[int, int, int, int] | None = None,
+) -> list[Glyph]:
+    """Split a region into one glyph per character of ``value``."""
+    x, y, w, h = field_.bbox if bbox is None else bbox
     region = image[y : y + h, x : x + w].astype(np.float32)
     gray = _grayscale(region)
     bg_rgb = estimate_background(region)
@@ -90,7 +95,7 @@ def segment_field(image: np.ndarray, field_: Field, value: str) -> list[Glyph]:
     if len(runs) != len(value):
         raise ValueError(
             f"Field '{field_.name}': expected {len(value)} glyphs, "
-            f"found {len(runs)} column runs."
+            f"found {len(runs)} column runs in bbox {[x, y, w, h]}."
         )
 
     glyphs: list[Glyph] = []
@@ -132,8 +137,8 @@ def get_glyph(
 ) -> Glyph:
     """Return a glyph for ``char``.
 
-    Characters already present in the current field are reused from the current
-    image; otherwise a source screenshot from ``field_.glyph_sources`` is used.
+    Characters already present in the current field are reused from ``current_glyphs``;
+    otherwise a source screenshot from ``field_.glyph_sources`` is used.
     """
     key = f"{field_.name}:{char}"
     if key in cache:
@@ -151,13 +156,8 @@ def get_glyph(
         source = field_.glyph_sources[char]
         src_image = io.load_image(Path(source["image"]))
         src_value = str(source["value"])
-        src_field = field_
-        if "bbox" in source:
-            bx, by, bw, bh = source["bbox"]
-            src_field = replace(
-                field_, x=int(bx), y=int(by), w=int(bw), h=int(bh)
-            )
-        src_glyphs = segment_field(src_image, src_field, src_value)
+        src_bbox = tuple(source.get("bbox", field_.bbox))
+        src_glyphs = segment_field(src_image, field_, src_value, bbox=src_bbox)
         glyph = src_glyphs[src_value.index(char)]
 
     cache[key] = glyph
