@@ -29,9 +29,9 @@ def _repaint_cell(
 def _paste_glyph(image: np.ndarray, src: glyphs.Glyph, target: glyphs.Glyph) -> None:
     tx, ty, _tw, _th = target.cell_bbox
 
-    # Center horizontally, but bottom-align vertically so digits share the
-    # same baseline (a different-height glyph must not drift up or down).
-    dest_left = tx + target.dx + (target.ink_w - src.ink_w) // 2
+    # Left-align horizontally (paste at the target's ink left edge) and
+    # bottom-align vertically so digits share the same baseline.
+    dest_left = tx + target.dx
     dest_top = ty + target.dy + (target.ink_h - src.ink_h)
 
     _paste_ink(image, src.ink_rgb, src.ink_mask, dest_left, dest_top)
@@ -51,10 +51,9 @@ def _paste_ink(
     if x1 <= x0 or y1 <= y0:
         return
 
-    src_region = ink_rgb[y0 - top : y1 - top, x0 - left : x1 - left]
-    src_mask = ink_mask[y0 - top : y1 - top, x0 - left : x1 - left]
-    dest = image[y0:y1, x0:x1]
-    dest[src_mask] = src_region[src_mask]
+    # Copy the full tight glyph rectangle (antialiasing + background included)
+    # so it blends seamlessly instead of leaving a hard mask edge.
+    image[y0:y1, x0:x1] = ink_rgb[y0 - top : y1 - top, x0 - left : x1 - left]
 
 
 def _render_variable(
@@ -90,7 +89,7 @@ def _replace_one_box(
     field_: Field,
     box: tuple[int, int, int, int],
     new_value: str,
-    reuse_glyphs: list[glyphs.Glyph],
+    box_index: int,
     cache: dict[str, glyphs.Glyph],
 ) -> np.ndarray:
     out = image
@@ -102,6 +101,8 @@ def _replace_one_box(
     bx, by, bw, bh = box
     bg_rgb = glyphs.estimate_background(out[by : by + bh, bx : bx + bw])
 
+    box_sources = field_.glyph_sources_for(box_index)
+
     for i, new_ch in enumerate(new_value):
         old_ch = field_.value[i]
         if new_ch == old_ch:
@@ -109,7 +110,7 @@ def _replace_one_box(
 
         target = box_glyphs[i]
         _repaint_cell(out, target.cell_bbox, bg_rgb)
-        source = glyphs.get_glyph(new_ch, field_, reuse_glyphs, cache)
+        source = glyphs.get_glyph(new_ch, field_, box_glyphs, cache, box_sources)
         _paste_glyph(out, source, target)
 
     return out
@@ -120,13 +121,11 @@ def replace_field(image: np.ndarray, field_: Field, new_value: str) -> np.ndarra
     new_value = str(new_value)
 
     out = image.copy()
-    reuse_glyphs = glyphs.segment_field(
-        out, field_, field_.value, bbox=field_.boxes[0]
-    )
-    cache: dict[str, glyphs.Glyph] = {}
 
-    for box in field_.boxes:
-        out = _replace_one_box(out, field_, box, new_value, reuse_glyphs, cache)
+    for box_index, box in enumerate(field_.boxes):
+        # A fresh cache per box so each location reuses its own font/color glyphs.
+        cache: dict[str, glyphs.Glyph] = {}
+        out = _replace_one_box(out, field_, box, new_value, box_index, cache)
 
     return out
 

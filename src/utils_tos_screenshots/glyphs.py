@@ -134,12 +134,15 @@ def get_glyph(
     field_: Field,
     current_glyphs: list[Glyph],
     cache: dict[str, Glyph],
+    glyph_sources: dict[str, dict[str, Any]] | None = None,
 ) -> Glyph:
     """Return a glyph for ``char``.
 
     Characters already present in the current field are reused from ``current_glyphs``;
-    otherwise a source screenshot from ``field_.glyph_sources`` is used.
+    otherwise a source screenshot from ``glyph_sources`` (or ``field_.glyph_sources``)
+    is used.
     """
+    sources = field_.glyph_sources if glyph_sources is None else glyph_sources
     key = f"{field_.name}:{char}"
     if key in cache:
         return cache[key]
@@ -147,13 +150,13 @@ def get_glyph(
     if char in field_.value:
         glyph = current_glyphs[field_.value.index(char)]
     else:
-        if char not in field_.glyph_sources:
+        if char not in sources:
             raise KeyError(
                 f"No glyph source for character {char!r} in field "
                 f"'{field_.name}'. Add it to the field 'glyph_sources' in the "
                 f"layout JSON (an image whose field value contains {char!r})."
             )
-        source = field_.glyph_sources[char]
+        source = sources[char]
         src_image = io.load_image(Path(source["image"]))
         src_value = str(source["value"])
         src_bbox = tuple(source.get("bbox", field_.bbox))

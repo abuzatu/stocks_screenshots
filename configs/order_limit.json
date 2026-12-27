@@ -141,6 +141,98 @@
                     ]
                 }
             }
+        },
+        "filled_date": {
+            "boxes": [
+                [
+                    48,
+                    347,
+                    203,
+                    36
+                ],
+                [
+                    48,
+                    984,
+                    217,
+                    36
+                ]
+            ],
+            "value": "24/12/2026",
+            "glyph_sources": {
+                "6": {
+                    "image": "data/screenshots/demo/IMG_9414.PNG",
+                    "value": "24/12/2026",
+                    "bbox": [
+                        48,
+                        347,
+                        203,
+                        36
+                    ]
+                }
+            }
+        },
+        "filled_time": {
+            "boxes": [
+                [
+                    275,
+                    348,
+                    97,
+                    28
+                ],
+                [
+                    290,
+                    984,
+                    105,
+                    32
+                ]
+            ],
+            "value": "19:33",
+            "box_glyph_sources": [
+                {
+                    "4": {
+                        "image": "data/screenshots/demo/IMG_9418.PNG",
+                        "value": "21:04",
+                        "bbox": [
+                            275,
+                            348,
+                            97,
+                            28
+                        ]
+                    },
+                    "2": {
+                        "image": "data/screenshots/demo/IMG_9415.PNG",
+                        "value": "18:52",
+                        "bbox": [
+                            275,
+                            348,
+                            97,
+                            28
+                        ]
+                    }
+                },
+                {
+                    "4": {
+                        "image": "data/screenshots/demo/IMG_9418.PNG",
+                        "value": "21:04",
+                        "bbox": [
+                            284,
+                            984,
+                            112,
+                            32
+                        ]
+                    },
+                    "2": {
+                        "image": "data/screenshots/demo/IMG_9415.PNG",
+                        "value": "18:52",
+                        "bbox": [
+                            284,
+                            984,
+                            112,
+                            32
+                        ]
+                    }
+                }
+            ]
         }
     }
 }
