@@ -1,5 +1,6 @@
 {
     "order_limit": "12.29",
     "buy_market": false,
-    "filled_price": "12.32"
+    "filled_price": "12.32",
+    "shares": "100"
 }

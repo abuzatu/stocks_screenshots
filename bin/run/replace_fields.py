@@ -4,6 +4,10 @@ The second argument is either an inline JSON object or, when it starts with
 ``@``, the path of a JSON file (which may contain ``#`` or ``//`` comments and
 trailing commas).
 
+Supported keys:
+- ``order_limit`` (limit price), ``filled_price`` (fills price), and
+  ``shares`` (quantity), plus the boolean ``buy_market``.
+
 Examples:
     python bin/run/replace_fields.py \\
         "data/screenshots/demo/IMG_9414.PNG" \\
@@ -22,10 +26,11 @@ import json
 import re
 from pathlib import Path
 
-from utils_tos_screenshots import io, layout, replace, segments
+from utils_tos_screenshots import io, layout, replace, segments, shares
 
 DEFAULT_LAYOUT = "configs/order_limit.json"
 DEFAULT_SEGMENTS = "configs/order_row.json"
+DEFAULT_SHARES = "configs/shares.json"
 
 
 def _parse_jsonc(text: str) -> dict:
@@ -60,6 +65,11 @@ def parse_args() -> argparse.Namespace:
         default=DEFAULT_SEGMENTS,
         help="Path to the segment-transplant JSON file.",
     )
+    parser.add_argument(
+        "--shares",
+        default=DEFAULT_SHARES,
+        help="Path to the shares spot layout JSON file.",
+    )
     return parser.parse_args()
 
 
@@ -84,6 +94,12 @@ def main() -> None:
         )
         print("  order row -> BUY MKT")
     else:
+        shares_value = config.pop("shares", None)
+        if shares_value is not None:
+            shares_config = json.loads(Path(args.shares).read_text())
+            image = shares.replace_shares(image, shares_config, str(shares_value))
+            print(f"  shares -> '{shares_value}'")
+
         for name, new_value in config.items():
             field_ = fields[name]
             print(f"  {name}: '{field_.value}' -> '{new_value}'")

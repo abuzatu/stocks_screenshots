@@ -29,10 +29,10 @@ def _repaint_cell(
 def _paste_glyph(image: np.ndarray, src: glyphs.Glyph, target: glyphs.Glyph) -> None:
     tx, ty, _tw, _th = target.cell_bbox
 
-    # Align the source and target ink boxes by their centers so the replacement
-    # sits naturally in the target cell.
+    # Center horizontally, but bottom-align vertically so digits share the
+    # same baseline (a different-height glyph must not drift up or down).
     dest_left = tx + target.dx + (target.ink_w - src.ink_w) // 2
-    dest_top = ty + target.dy + (target.ink_h - src.ink_h) // 2
+    dest_top = ty + target.dy + (target.ink_h - src.ink_h)
 
     _paste_ink(image, src.ink_rgb, src.ink_mask, dest_left, dest_top)
 
