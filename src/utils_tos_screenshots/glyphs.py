@@ -138,6 +138,7 @@ def get_glyph(
     current_glyphs: list[Glyph],
     cache: dict[str, Glyph],
     glyph_sources: dict[str, dict[str, Any]] | None = None,
+    old_value: str | None = None,
 ) -> Glyph:
     """Return a glyph for ``char``.
 
@@ -146,12 +147,13 @@ def get_glyph(
     is used.
     """
     sources = field_.glyph_sources if glyph_sources is None else glyph_sources
+    old_value = field_.value if old_value is None else old_value
     key = f"{field_.name}:{char}"
     if key in cache:
         return cache[key]
 
-    if char in field_.value:
-        glyph = current_glyphs[field_.value.index(char)]
+    if char in old_value:
+        glyph = current_glyphs[old_value.index(char)]
     else:
         if char not in sources:
             raise KeyError(

@@ -91,10 +91,12 @@ def _replace_one_box(
     new_value: str,
     box_index: int,
     cache: dict[str, glyphs.Glyph],
+    old_value: str | None = None,
 ) -> np.ndarray:
     out = image
+    old_value = field_.value if old_value is None else old_value
     try:
-        box_glyphs = glyphs.segment_field(out, field_, field_.value, bbox=box)
+        box_glyphs = glyphs.segment_field(out, field_, old_value, bbox=box)
     except ValueError:
         # The expected text is not present in this box (e.g. a FILLED-only field
         # on a WORKING screenshot). Skip it.
@@ -104,7 +106,7 @@ def _replace_one_box(
         # No text in this box (e.g. a FILLED-only field on a WORKING screenshot).
         return out
 
-    if len(new_value) != len(field_.value):
+    if len(new_value) != len(old_value):
         return _render_variable(out, field_, box, new_value, box_glyphs, cache)
 
     bx, by, bw, bh = box
@@ -113,28 +115,44 @@ def _replace_one_box(
     box_sources = field_.glyph_sources_for(box_index)
 
     for i, new_ch in enumerate(new_value):
-        old_ch = field_.value[i]
+        old_ch = old_value[i]
         if new_ch == old_ch:
             continue
 
         target = box_glyphs[i]
         _repaint_cell(out, target.cell_bbox, bg_rgb)
-        source = glyphs.get_glyph(new_ch, field_, box_glyphs, cache, box_sources)
+        source = glyphs.get_glyph(new_ch, field_, box_glyphs, cache, box_sources, old_value)
         _paste_glyph(out, source, target)
 
     return out
 
 
-def replace_field(image: np.ndarray, field_: Field, new_value: str) -> np.ndarray:
-    """Replace the value of a single field, returning a new image array."""
+def replace_field(
+    image: np.ndarray,
+    field_: Field,
+    new_value: str,
+    old_value: str | None = None,
+) -> np.ndarray:
+    """Replace the value of a single field, returning a new image array.
+
+    If ``old_value`` is not provided, it is detected from the first box via OCR
+    so the replacement works on any screenshot regardless of its current value.
+    """
     new_value = str(new_value)
 
     out = image.copy()
 
+    if old_value is None:
+        from utils_tos_screenshots import ocr
+
+        detected = ocr.detect_value(out, field_.boxes[0])
+        if detected:
+            old_value = detected
+
     for box_index, box in enumerate(field_.boxes):
         # A fresh cache per box so each location reuses its own font/color glyphs.
         cache: dict[str, glyphs.Glyph] = {}
-        out = _replace_one_box(out, field_, box, new_value, box_index, cache)
+        out = _replace_one_box(out, field_, box, new_value, box_index, cache, old_value)
 
     return out
 
