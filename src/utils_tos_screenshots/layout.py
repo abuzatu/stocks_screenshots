@@ -24,11 +24,18 @@ class Field:
     boxes: tuple[Box, ...]
     value: str
     glyph_sources: dict[str, dict[str, Any]] = field(default_factory=dict)
+    box_glyph_sources: tuple[dict[str, dict[str, Any]], ...] = ()
 
     @property
     def bbox(self) -> Box:
         """Return the first box (convenience for single-box fields)."""
         return self.boxes[0]
+
+    def glyph_sources_for(self, box_index: int) -> dict[str, dict[str, Any]]:
+        """Return glyph sources for a specific box, falling back to shared ones."""
+        if box_index < len(self.box_glyph_sources):
+            return self.box_glyph_sources[box_index]
+        return self.glyph_sources
 
 
 def _field_from_dict(name: str, cfg: dict[str, Any]) -> Field:
@@ -36,11 +43,13 @@ def _field_from_dict(name: str, cfg: dict[str, Any]) -> Field:
     if raw_boxes is None:
         raw_boxes = [[cfg["x"], cfg["y"], cfg["w"], cfg["h"]]]
     boxes = tuple((int(b[0]), int(b[1]), int(b[2]), int(b[3])) for b in raw_boxes)
+    box_glyph_sources = tuple(cfg.get("box_glyph_sources", []))
     return Field(
         name=name,
         boxes=boxes,
         value=str(cfg["value"]),
         glyph_sources=cfg.get("glyph_sources", {}),
+        box_glyph_sources=box_glyph_sources,
     )
 
 
