@@ -1,8 +1,12 @@
 {
+    "input_image": "data/screenshots/demo/IMG_9416.PNG",
+    "output_image": "data/screenshots/results/261227Test01.png",
     "order_limit": "12.29",
     "buy_market": false,
+    "order_date": "26/12/2026",
+    "order_time": "14:32",
     "filled_price": "12.32",
     "filled_date": "26/12/2026",
     "filled_time": "14:32",
-    "shares": "100"
+    // "shares": "100"
 }

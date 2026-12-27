@@ -49,12 +49,20 @@ def _load_config(spec: str) -> dict:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Replace TOS screenshot fields.")
-    parser.add_argument("initial_image", help="Path to the original screenshot.")
     parser.add_argument(
         "fields_json",
         help="Inline JSON config, or @path/to/config.jsonc (comments allowed in the file).",
     )
-    parser.add_argument("output_image", help="Full path of the output image.")
+    parser.add_argument(
+        "--initial-image",
+        default=None,
+        help="Path to the original screenshot (overrides config's input_image).",
+    )
+    parser.add_argument(
+        "--output-image",
+        default=None,
+        help="Full path of the output image (overrides config's output_image).",
+    )
     parser.add_argument(
         "--layout",
         default=DEFAULT_LAYOUT,
@@ -79,8 +87,15 @@ def main() -> None:
     fields = layout.load_layout(args.layout)
     config = _load_config(args.fields_json)
 
-    image = io.load_image(args.initial_image)
-    print(f"Loaded {args.initial_image} with shape {image.shape}")
+    initial_image = args.initial_image or config.pop("input_image", None)
+    output_image = args.output_image or config.pop("output_image", None)
+    if initial_image is None:
+        raise SystemExit("No input image: pass --initial-image or set input_image in the config.")
+    if output_image is None:
+        raise SystemExit("No output image: pass --output-image or set output_image in the config.")
+
+    image = io.load_image(initial_image)
+    print(f"Loaded {initial_image} with shape {image.shape}")
 
     buy_market = bool(config.pop("buy_market", False))
 
@@ -102,11 +117,16 @@ def main() -> None:
 
         for name, new_value in config.items():
             field_ = fields[name]
+            # Auto-append the trailing comma for date fields if the user
+            # omitted it (the rendered date always ends with a comma).
+            if name in ("order_date", "filled_date") and not str(new_value).endswith(","):
+                new_value = f"{new_value},"
+                config[name] = new_value
             print(f"  {name}: '{field_.value}' -> '{new_value}'")
         image = replace.replace_fields(image, fields, config)
 
-    io.save_image(args.output_image, image)
-    print(f"Wrote {args.output_image}")
+    io.save_image(output_image, image)
+    print(f"Wrote {output_image}")
 
 
 if __name__ == "__main__":

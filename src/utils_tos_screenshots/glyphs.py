@@ -92,6 +92,9 @@ def segment_field(
     mask = gray > thr if bg_gray < 128.0 else gray < thr
 
     runs = _column_runs(mask)
+    if len(runs) == 0:
+        # No text in this box (e.g. a FILLED-only field on a WORKING screenshot).
+        return []
     if len(runs) != len(value):
         raise ValueError(
             f"Field '{field_.name}': expected {len(value)} glyphs, "

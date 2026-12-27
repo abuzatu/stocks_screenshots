@@ -93,7 +93,16 @@ def _replace_one_box(
     cache: dict[str, glyphs.Glyph],
 ) -> np.ndarray:
     out = image
-    box_glyphs = glyphs.segment_field(out, field_, field_.value, bbox=box)
+    try:
+        box_glyphs = glyphs.segment_field(out, field_, field_.value, bbox=box)
+    except ValueError:
+        # The expected text is not present in this box (e.g. a FILLED-only field
+        # on a WORKING screenshot). Skip it.
+        return out
+
+    if not box_glyphs:
+        # No text in this box (e.g. a FILLED-only field on a WORKING screenshot).
+        return out
 
     if len(new_value) != len(field_.value):
         return _render_variable(out, field_, box, new_value, box_glyphs, cache)

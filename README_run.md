@@ -26,13 +26,23 @@ make test
 
 ```bash
 PYTHONPATH=src ./venv_stocks_screenshots/bin/python bin/run/replace_fields.py \
-  "data/screenshots/demo/IMG_9414.PNG" \
-  "@configs/test_config.jsonc" \
-  "data/screenshots/results/261226Test01.png"
+  "@configs/test_config.jsonc"
 ```
 
-`make test` currently changes the filled prices to `12.98` while leaving the
-`BUY @12.35 LMT` order row untouched.
+The config file holds the input image, output image, and all field values:
+
+```jsonc
+{
+  "input_image": "data/screenshots/demo/IMG_9414.PNG",
+  "output_image": "data/screenshots/results/261226Test01.png",
+  "order_limit": "12.29",
+  "buy_market": false,
+  "filled_price": "12.32",
+  "filled_date": "26/12/2026",
+  "filled_time": "14:32",
+  "shares": "100"
+}
+```
 
 Show the result:
 
@@ -42,21 +52,13 @@ open data/screenshots/results/261226Test01.png
 
 ## CLI arguments
 
-1. The original screenshot path.
-2. Inline JSON config, e.g. `{"order_limit": "12.37"}`, or a config-file
+1. Inline JSON config, e.g. `{"order_limit": "12.37"}`, or a config-file
    reference starting with `@`, e.g. `@configs/test_config.jsonc`.
    Config files accept `#` and `//` comments plus trailing commas, so you can
-   keep every parameter and comment out the lines you don't need:
+   keep every parameter and comment out the lines you don't need.
 
-   ```jsonc
-   {
-     // "order_limit": "125.78",
-     "buy_market": false,
-     "filled_price": "12.98"
-   }
-   ```
-
-3. The full output image path, e.g. `data/screenshots/results/261226Test01.png`.
+Optional flags: `--initial-image`, `--output-image` (override the config's
+`input_image`/`output_image`), plus `--layout`, `--segments`, `--shares`.
 
 Optional flags: `--layout` and `--segments`.
 

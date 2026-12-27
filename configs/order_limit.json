@@ -142,97 +142,101 @@
                 }
             }
         },
-        "filled_date": {
-            "boxes": [
-                [
-                    48,
-                    347,
-                    203,
-                    36
-                ],
-                [
-                    48,
-                    984,
-                    217,
-                    36
-                ]
-            ],
-            "value": "24/12/2026",
+        "order_date": {
+            "x": 48,
+            "y": 347,
+            "w": 210,
+            "h": 36,
+            "value": "24/12/2026,",
             "glyph_sources": {
                 "6": {
-                    "image": "data/screenshots/demo/IMG_9414.PNG",
-                    "value": "24/12/2026",
+                    "image": "data/screenshots/demo/IMG_9444.PNG",
+                    "value": "26/12/2026,",
                     "bbox": [
                         48,
                         347,
-                        203,
+                        210,
+                        36
+                    ]
+                }
+            }
+        },
+        "order_time": {
+            "x": 275,
+            "y": 348,
+            "w": 97,
+            "h": 28,
+            "value": "19:33",
+            "glyph_sources": {
+                "4": {
+                    "image": "data/screenshots/demo/IMG_9418.PNG",
+                    "value": "21:04",
+                    "bbox": [
+                        275,
+                        348,
+                        97,
+                        28
+                    ]
+                },
+                "2": {
+                    "image": "data/screenshots/demo/IMG_9415.PNG",
+                    "value": "18:52",
+                    "bbox": [
+                        275,
+                        348,
+                        97,
+                        28
+                    ]
+                }
+            }
+        },
+        "filled_date": {
+            "x": 48,
+            "y": 984,
+            "w": 225,
+            "h": 36,
+            "value": "24/12/2026,",
+            "glyph_sources": {
+                "6": {
+                    "image": "data/screenshots/demo/IMG_9414.PNG",
+                    "value": "24/12/2026,",
+                    "bbox": [
+                        48,
+                        984,
+                        225,
                         36
                     ]
                 }
             }
         },
         "filled_time": {
-            "boxes": [
-                [
-                    275,
-                    348,
-                    97,
-                    28
-                ],
-                [
-                    290,
-                    984,
-                    105,
-                    32
-                ]
-            ],
+            "x": 290,
+            "y": 984,
+            "w": 105,
+            "h": 32,
             "value": "19:33",
-            "box_glyph_sources": [
-                {
-                    "4": {
-                        "image": "data/screenshots/demo/IMG_9418.PNG",
-                        "value": "21:04",
-                        "bbox": [
-                            275,
-                            348,
-                            97,
-                            28
-                        ]
-                    },
-                    "2": {
-                        "image": "data/screenshots/demo/IMG_9415.PNG",
-                        "value": "18:52",
-                        "bbox": [
-                            275,
-                            348,
-                            97,
-                            28
-                        ]
-                    }
+            "glyph_sources": {
+                "4": {
+                    "image": "data/screenshots/demo/IMG_9418.PNG",
+                    "value": "21:04",
+                    "bbox": [
+                        284,
+                        984,
+                        112,
+                        32
+                    ]
                 },
-                {
-                    "4": {
-                        "image": "data/screenshots/demo/IMG_9418.PNG",
-                        "value": "21:04",
-                        "bbox": [
-                            284,
-                            984,
-                            112,
-                            32
-                        ]
-                    },
-                    "2": {
-                        "image": "data/screenshots/demo/IMG_9415.PNG",
-                        "value": "18:52",
-                        "bbox": [
-                            284,
-                            984,
-                            112,
-                            32
-                        ]
-                    }
+                "2": {
+                    "image": "data/screenshots/demo/IMG_9415.PNG",
+                    "value": "18:52",
+                    "bbox": [
+                        284,
+                        984,
+                        112,
+                        32
+                    ]
                 }
-            ]
+            }
         }
     }
 }
