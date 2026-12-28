@@ -123,6 +123,30 @@ This erases the `@12.35 LMT` segment and pastes `MKT`, using the region
 definition in [`configs/order_row.json`](configs/order_row.json)
 (the `MKT` glyphs are learned from [`IMG_9415.PNG`](data/screenshots/demo/IMG_9415.PNG)).
 
+## Replacing the trade number
+
+The trade number is the `#`-prefixed order ID (e.g. `#1009129728730`). It is
+left-aligned at a fixed x position, but its y position depends on the order
+state (FILLED vs WORKING). To replace it, add these options to the config:
+
+```jsonc
+{
+  "replace_trade_number": true,
+  "screenshot_live_folder": "data/screenshots/live/261228",
+  "trade_number": "1009129728730"
+}
+```
+
+- `replace_trade_number` — enable the replacement.
+- `screenshot_live_folder` — folder of live screenshots whose trade numbers are
+  used to learn the digit glyphs (the font is the same as the demo screenshots).
+- `trade_number` — the new number (digits only, no `#`).
+
+The code scans every live screenshot's trade number, OCR-labels each digit, and
+collects one glyph per digit (0-9). It then erases the old number and re-renders
+the new one left-to-right after the `#`. The `#` prefix is kept from the original
+screenshot.
+
 ## Values of a different length
 
 The value does not have to keep the same number of characters as `12.35`. For

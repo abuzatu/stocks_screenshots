@@ -26,7 +26,7 @@ import json
 import re
 from pathlib import Path
 
-from utils_tos_screenshots import io, layout, replace, segments, shares
+from utils_tos_screenshots import io, layout, replace, segments, shares, trade_number
 
 DEFAULT_LAYOUT = "configs/order_limit.json"
 DEFAULT_SEGMENTS = "configs/order_row.json"
@@ -100,6 +100,9 @@ def main() -> None:
     buy_market = bool(config.pop("buy_market", False))
     account_individual = bool(config.pop("account_individual", False))
     replace_bottom = bool(config.pop("replace_bottom", False))
+    replace_trade_number = bool(config.pop("replace_trade_number", False))
+    screenshot_live_folder = config.pop("screenshot_live_folder", None)
+    trade_number_value = config.pop("trade_number", None)
 
     if account_individual:
         seg_config = segments.load_segments(args.segments)["account_individual"]
@@ -120,6 +123,16 @@ def main() -> None:
             seg_config["source"]["bbox"],
         )
         print("  bottom bar -> black/blue")
+
+    if replace_trade_number:
+        if screenshot_live_folder is None:
+            raise SystemExit("replace_trade_number requires screenshot_live_folder in the config.")
+        if trade_number_value is None:
+            raise SystemExit("replace_trade_number requires trade_number in the config.")
+        image = trade_number.replace_trade_number(
+            image, screenshot_live_folder, str(trade_number_value)
+        )
+        print(f"  trade number -> '{trade_number_value}'")
 
     if buy_market:
         seg_config = segments.load_segments(args.segments)["buy_market"]
