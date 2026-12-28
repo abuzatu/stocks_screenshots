@@ -1,12 +1,13 @@
 {
-    "input_image": "data/screenshots/demo/IMG_9417.PNG",
-    "output_image": "data/screenshots/results/261227Test03.png",
+    "input_image": "data/screenshots/demo/261228/IMG_9450.PNG",
+    "output_image": "data/screenshots/results/261228Test01.png",
+    "account_individual": true,
     // "order_limit": "12.29",
     // "buy_market": false,
     // "order_date": "26/12/2026",
-    "order_time": "22:57",
+    // "order_time": "22:57",
     // "filled_price": "13.67",
     // "filled_date": "26/12/2026",
-    "filled_time": "22:57",
+    // "filled_time": "22:57",
     // "shares": "100"
 }
