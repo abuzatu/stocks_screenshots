@@ -58,14 +58,32 @@ def _sorted_pngs(folder: str) -> list[str]:
 
 
 def _read_live_trade_numbers(live_folder: str) -> list[str]:
-    """Return the trade number (digits only) of each live screenshot, in order."""
+    """Return the unique trade numbers of the live screenshots, in order.
+
+    Duplicate numbers (e.g. the same screenshot copied twice) are kept only once.
+    """
     numbers: list[str] = []
+    seen: set[str] = set()
     for f in _sorted_pngs(live_folder):
         img = io.load_image(f)
         num = trade_number.read_trade_number(img)
-        if num:
+        if num and num not in seen:
+            seen.add(num)
             numbers.append(num)
     return numbers
+
+
+def _read_live_images(live_folder: str) -> list:
+    """Return the loaded image of each unique live trade number, in order."""
+    images: list = []
+    seen: set[str] = set()
+    for f in _sorted_pngs(live_folder):
+        img = io.load_image(f)
+        num = trade_number.read_trade_number(img)
+        if num and num not in seen:
+            seen.add(num)
+            images.append(img)
+    return images
 
 
 def _build_output_name(initial_name: str, image, ticker_override: str | None) -> str:
@@ -87,8 +105,16 @@ def _process_one(
     image,
     config: dict,
     segments_config: dict,
+    live_image=None,
+    new_number=None,
+    glyphs_by_digit=None,
 ):
-    """Apply the boolean replacements to a single image (no field values)."""
+    """Apply the boolean replacements to a single image (no field values).
+
+    If ``live_image`` is given, the trade number is copied from it. If
+    ``new_number`` is also given, only the last two digits are re-rendered (the
+    prefix is still copied exactly), using ``glyphs_by_digit``.
+    """
     out = image
 
     if config.get("account_individual"):
@@ -100,9 +126,12 @@ def _process_one(
         out = segments.transplant(out, seg["erase"], seg["source"]["image"], seg["source"]["bbox"])
 
     if config.get("replace_trade_number"):
-        live_folder = config["screenshot_live_folder"]
-        trade_number_value = config["trade_number"]
-        out = trade_number.replace_trade_number(out, live_folder, str(trade_number_value))
+        if live_image is not None:
+            out = trade_number.copy_trade_number(out, live_image, new_number, glyphs_by_digit)
+        else:
+            live_folder = config["screenshot_live_folder"]
+            trade_number_value = config["trade_number"]
+            out = trade_number.replace_trade_number(out, live_folder, str(trade_number_value))
 
     return out
 
@@ -137,44 +166,63 @@ def main() -> None:
         raise SystemExit(f"No screenshots found in {input_folder}")
 
     live_numbers = _read_live_trade_numbers(live_folder) if live_folder else []
+    live_images = _read_live_images(live_folder) if live_folder else []
     print(f"Found {len(demo_files)} demo images and {len(live_numbers)} live trade numbers.")
 
     os.makedirs(output_folder, exist_ok=True)
 
     latest_number = live_numbers[-1] if live_numbers else None
     ticker_override = config.get("ticker")
+    render_all = bool(config.get("render_all_numbers", False))
 
-    # Track every trade number already used so we never reuse one.
-    used_numbers: set[str] = set(live_numbers)
+    # Track every trade number already used so we never reuse one. Starts empty
+    # and is built up as we assign numbers (so duplicate live numbers are caught).
+    used_numbers: set[str] = set()
+
+    # The set of all unique real live numbers, so generated numbers never collide
+    # with a real number (even when render_all is true).
+    live_number_set: set[str] = set(live_numbers)
 
     # Digits that have a learned glyph (from the live screenshots). Generated
     # numbers must only use these digits, otherwise the renderer has no glyph.
-    allowed_digits = (
-        trade_number.available_digits(live_folder)
+    glyphs_by_digit = (
+        trade_number.learn_glyphs(live_folder)
         if (config.get("replace_trade_number") and live_folder)
-        else set("0123456789")
+        else {}
     )
+    allowed_digits = set(glyphs_by_digit.keys()) or set("0123456789")
 
     for i, demo_file in enumerate(demo_files):
         image = io.load_image(demo_file)
         initial_name = Path(demo_file).stem
 
         # Determine the trade number for this image.
+        live_image = None
+        new_number = None
         if config.get("replace_trade_number"):
-            if i < len(live_numbers):
+            if not render_all and i < len(live_numbers) and live_numbers[i] not in used_numbers:
+                # Copy the trade number exactly from the corresponding live image.
                 trade_number_value = live_numbers[i]
+                live_image = live_images[i]
             else:
-                # Take the latest number and add a random increment in [0, 100],
-                # skipping any value already used and any digit without a glyph.
+                # Take the latest number and add/subtract a small random amount
+                # in [-99, +99] (changing only the last two digits), skipping any
+                # value already used and any digit without a glyph.
                 base = int(latest_number)
                 while True:
-                    candidate = str(base + random.randint(0, 100))
+                    candidate = str(base + random.randint(-99, 99))
                     if candidate in used_numbers:
+                        continue
+                    if candidate in live_number_set:
                         continue
                     if any(ch not in allowed_digits for ch in candidate):
                         continue
                     break
                 trade_number_value = candidate
+                # Copy the prefix from the latest live image, re-render only the
+                # last two digits.
+                live_image = live_images[-1] if live_images else None
+                new_number = trade_number_value
             used_numbers.add(trade_number_value)
             config["trade_number"] = trade_number_value
         else:
@@ -184,7 +232,7 @@ def main() -> None:
         output_name = _build_output_name(initial_name, image, ticker_override)
         output_path = os.path.join(output_folder, output_name)
 
-        out = _process_one(image, config, segments_config)
+        out = _process_one(image, config, segments_config, live_image, new_number, glyphs_by_digit)
         io.save_image(output_path, out)
 
         trade_str = f" trade #{trade_number_value}" if trade_number_value else ""

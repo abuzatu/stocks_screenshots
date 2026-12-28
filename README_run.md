@@ -169,9 +169,18 @@ Run it with:
 make batch
 ```
 
-The trade number is not given explicitly. The first N demo images reuse the N
-live trade numbers (in sorted order); any further image takes the latest live
-number and adds a random increment in [0, 100].
+The trade number is not given explicitly:
+
+- The first N demo images **copy the trade number exactly** (pixel-for-pixel)
+  from the N live screenshots (in sorted order), preserving the live image's
+  exact kerning and antialiasing.
+- Any further image takes the latest live number and adds a random increment in
+  [0, 100], re-rendering the digits (each new number is unique and only uses
+  digits that have a learned glyph).
+
+If you don't have time to prepare live screenshots, set
+`"render_all_numbers": true` in the config to re-render a fresh number for every
+image instead of copying from live.
 
 The output filename is built from each demo image's own metadata:
 
