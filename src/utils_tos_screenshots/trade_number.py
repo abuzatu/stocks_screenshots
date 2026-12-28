@@ -49,6 +49,47 @@ def _segment_runs(image: np.ndarray, bbox: list[int]) -> list[tuple]:
     return result
 
 
+def _segment_fixed_height(
+    image: np.ndarray,
+    bbox: list[int],
+    pad: int = 2,
+) -> list[tuple]:
+    """Segment the number into fixed-height digit cells.
+
+    Each returned tuple is ``(cell_left, cell_top, cell_w, cell_h, rgb, mask)``
+    where ``cell_h`` is the SAME for every digit (the full number's height plus
+    ``pad`` pixels above and below). This makes every digit share the same top and
+    bottom, so re-rendered digits align perfectly with the originals.
+    """
+    x, y, w, h = bbox
+    region = image[y : y + h, x : x + w].astype(np.float32)
+    gray = region.mean(axis=2)
+    bg = float(np.median(gray))
+    thr = bg + 12.0 if bg < 128.0 else bg - 12.0
+    mask = gray > thr if bg < 128.0 else gray < thr
+
+    # Full number's vertical extent (with padding above and below).
+    ys = np.where(mask.any(axis=1))[0]
+    if len(ys) == 0:
+        return []
+    top = int(ys.min()) - pad
+    bottom = int(ys.max()) + pad
+    top = max(0, top)
+    bottom = min(h - 1, bottom)
+    cell_h = bottom - top + 1
+
+    result: list[tuple] = []
+    for c0, c1 in glyphs._column_runs(mask):
+        cell = mask[:, c0 : c1 + 1]
+        xs = np.where(cell.any(axis=0))[0]
+        cell_left = x + c0 + int(xs.min())
+        cell_w = int(xs.max() - xs.min()) + 1
+        cell_rgb = region[top : bottom + 1, c0 + int(xs.min()) : c0 + int(xs.max()) + 1].astype(np.uint8)
+        cell_mask = mask[top : bottom + 1, c0 + int(xs.min()) : c0 + int(xs.max()) + 1]
+        result.append((cell_left, y + top, cell_w, cell_h, cell_rgb, cell_mask))
+    return result
+
+
 def read_trade_number(image: np.ndarray) -> str:
     """Read the trade number (digits only, no '#') from a screenshot.
 
@@ -73,13 +114,17 @@ def read_trade_number(image: np.ndarray) -> str:
 
 
 def learn_glyphs_from_image(image: np.ndarray) -> dict[str, tuple]:
-    """Learn digit glyphs (0-9) from a single screenshot's trade number."""
+    """Learn digit glyphs (0-9) from a single screenshot's trade number.
+
+    Glyphs are segmented with a fixed height (the full number's height plus
+    padding), so every digit shares the same top and bottom.
+    """
     from utils_tos_screenshots import ocr
 
     glyphs_by_digit: dict[str, tuple] = {}
     # The trade number is at y ~692 (WORKING) or y ~642 (FILLED). Scan both.
     for y in (642, 692):
-        runs = _segment_runs(image, [45, y, 300, 30])
+        runs = _segment_fixed_height(image, [45, y, 300, 30])
         if not runs:
             continue
         # runs[0] is '#', the rest are digits. We don't know the digit values
@@ -249,11 +294,10 @@ def copy_trade_number(
         if glyphs_by_digit is None:
             glyphs_by_digit = learn_glyphs_from_image(live_image)
 
-        # Re-segment the demo's number (now the copied live number) to get the
-        # correct baseline and digit x-positions at the demo's y.
-        demo_runs = _segment_runs(out, [45, demo_y, 300, 30])
-        digit_runs = demo_runs[1:]  # the copied digits (exact x-positions)
-        baseline = max(r[1] + r[3] - 1 for r in demo_runs)
+        # Re-segment the demo's number (now the copied live number) with a fixed
+        # height, so every digit shares the same top and bottom.
+        demo_runs = _segment_fixed_height(out, [45, demo_y, 300, 30])
+        digit_runs = demo_runs[1:]  # the copied digits (fixed-height cells)
 
         # The last two digits of the new number replace the last two copied digits.
         n = len(digit_runs)
@@ -265,7 +309,9 @@ def copy_trade_number(
             if ch not in glyphs_by_digit:
                 raise KeyError(f"No glyph for digit {ch!r} in live screenshots.")
             g = glyphs_by_digit[ch]
-            top = baseline - (g[3] - 1)
+            # The glyph's cell has a fixed height; paste it at the demo's full
+            # number top so the ink sits at the same vertical position.
+            top = digit_runs[idx][1]
             cell_left = digit_runs[idx][0]
             cell_w = digit_runs[idx][2]
             x = cell_left + (cell_w - g[2]) // 2
