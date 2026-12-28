@@ -309,12 +309,20 @@ def copy_trade_number(
             if ch not in glyphs_by_digit:
                 raise KeyError(f"No glyph for digit {ch!r} in live screenshots.")
             g = glyphs_by_digit[ch]
-            # The glyph's cell has a fixed height; paste it at the demo's full
-            # number top so the ink sits at the same vertical position.
-            top = digit_runs[idx][1]
-            cell_left = digit_runs[idx][0]
-            cell_w = digit_runs[idx][2]
-            x = cell_left + (cell_w - g[2]) // 2
-            out[top : top + g[3], x : x + g[2]] = g[4]
+
+            # Erase the old digit's full cell (its exact width and the fixed
+            # height) with the background, so the new digit doesn't overlap the
+            # old one or its neighbours.
+            old = digit_runs[idx]
+            old_top = old[1]
+            old_left = old[0]
+            old_w = old[2]
+            old_h = old[3]
+            bg = glyphs.estimate_background(out[old_top : old_top + old_h, old_left : old_left + old_w])
+            out[old_top : old_top + old_h, old_left : old_left + old_w] = bg
+
+            # Paste the new glyph (fixed-height cell) centered in the old cell.
+            x = old_left + (old_w - g[2]) // 2
+            out[old_top : old_top + g[3], x : x + g[2]] = g[4]
 
     return out

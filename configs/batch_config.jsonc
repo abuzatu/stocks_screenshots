@@ -1,6 +1,6 @@
 {
     "input_image_folder": "data/screenshots/demo/261228",
-    "output_image_folder": "data/screenshots/results/261228_31_batch",
+    "output_image_folder": "data/screenshots/results/261228_32_batch",
     "screenshot_live_folder": "data/screenshots/live/261228_2",
     "account_individual": true,
     "replace_bottom": true,
