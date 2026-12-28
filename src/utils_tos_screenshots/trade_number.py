@@ -1,4 +1,4 @@
-"""Trade number replacement for TOS screenshots.
+the conf"""Trade number replacement for TOS screenshots.
 
 The trade number is the ``#``-prefixed order ID (e.g. ``#1009129728730``). It is
 left-aligned at a fixed x position, but its y position depends on the order
@@ -49,6 +49,29 @@ def _segment_runs(image: np.ndarray, bbox: list[int]) -> list[tuple]:
     return result
 
 
+def read_trade_number(image: np.ndarray) -> str:
+    """Read the trade number (digits only, no '#') from a screenshot.
+
+    The trade number is at y ~692 (WORKING) or y ~642 (FILLED). Tesseract's
+    whitelist has no '#', so it maps the '#' prefix to '4'; we drop that leading
+    character.
+    """
+    from utils_tos_screenshots import ocr
+
+    for y in (642, 692):
+        runs = _segment_runs(image, [45, y, 300, 30])
+        # The '#' prefix is ~22px wide and is followed by several digit runs.
+        if len(runs) < 2 or runs[0][2] < 18 or runs[0][2] > 30:
+            continue
+        value = ocr.detect_value(image, [45, y, 300, 30])
+        digits = value.lstrip("#")
+        if len(digits) == len(runs):  # OCR included the '#' as a digit
+            digits = digits[1:]
+        if len(digits) == len(runs) - 1:
+            return digits
+    return ""
+
+
 def learn_glyphs(live_folder: str) -> dict[str, tuple]:
     """Learn digit glyphs (0-9) from the live screenshots.
 
@@ -84,6 +107,11 @@ def learn_glyphs(live_folder: str) -> dict[str, tuple]:
                 if ch not in glyphs_by_digit:
                     glyphs_by_digit[ch] = run
     return glyphs_by_digit
+
+
+def available_digits(live_folder: str) -> set[str]:
+    """Return the set of digit characters that have a learned glyph."""
+    return set(learn_glyphs(live_folder).keys())
 
 
 def replace_trade_number(

@@ -147,6 +147,48 @@ collects one glyph per digit (0-9). It then erases the old number and re-renders
 the new one left-to-right after the `#`. The `#` prefix is kept from the original
 screenshot.
 
+## Batch processing (all demos of one day)
+
+To process every demo screenshot of a day in one go, use the batch config
+([`configs/batch_config.jsonc`](configs/batch_config.jsonc)):
+
+```jsonc
+{
+  "input_image_folder": "data/screenshots/demo/261228",
+  "output_image_folder": "data/screenshots/results/261228_batch",
+  "screenshot_live_folder": "data/screenshots/live/261228",
+  "account_individual": true,
+  "replace_bottom": true,
+  "replace_trade_number": true
+}
+```
+
+Run it with:
+
+```bash
+make batch
+```
+
+The trade number is not given explicitly. The first N demo images reuse the N
+live trade numbers (in sorted order); any further image takes the latest live
+number and adds a random increment in [0, 100].
+
+The output filename is built from each demo image's own metadata:
+
+    {initial_name}_{stock}_{side}_{LMT_price|MKT}_{shares}shares.PNG
+
+For example: `IMG_9450_EDHL_SELL_LMT_9.28_19000shares.PNG`. The stock name,
+side, price, and share count are read from the screenshot via OCR.
+
+### Creating the folders for a new day
+
+```bash
+make folder DATE=261229
+```
+
+This creates `data/screenshots/demo/261229`, `data/screenshots/live/261229`,
+and `data/screenshots/results/261229_batch`.
+
 ## Values of a different length
 
 The value does not have to keep the same number of characters as `12.35`. For
