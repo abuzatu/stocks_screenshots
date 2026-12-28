@@ -32,5 +32,22 @@
                 30
             ]
         }
+    },
+    "replace_bottom": {
+        "erase": [
+            0,
+            2280,
+            1170,
+            132
+        ],
+        "source": {
+            "image": "data/screenshots/live/IMG_9460 2.PNG",
+            "bbox": [
+                0,
+                2280,
+                1170,
+                132
+            ]
+        }
     }
 }

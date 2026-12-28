@@ -99,6 +99,7 @@ def main() -> None:
 
     buy_market = bool(config.pop("buy_market", False))
     account_individual = bool(config.pop("account_individual", False))
+    replace_bottom = bool(config.pop("replace_bottom", False))
 
     if account_individual:
         seg_config = segments.load_segments(args.segments)["account_individual"]
@@ -109,6 +110,16 @@ def main() -> None:
             seg_config["source"]["bbox"],
         )
         print("  account -> Individual")
+
+    if replace_bottom:
+        seg_config = segments.load_segments(args.segments)["replace_bottom"]
+        image = segments.transplant(
+            image,
+            seg_config["erase"],
+            seg_config["source"]["image"],
+            seg_config["source"]["bbox"],
+        )
+        print("  bottom bar -> black/blue")
 
     if buy_market:
         seg_config = segments.load_segments(args.segments)["buy_market"]
