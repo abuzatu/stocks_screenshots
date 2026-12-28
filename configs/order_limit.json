@@ -77,6 +77,16 @@
                         30
                     ]
                 },
+                "6": {
+                    "image": "data/screenshots/demo/IMG_9470.PNG",
+                    "value": "11.69",
+                    "bbox": [
+                        164,
+                        566,
+                        93,
+                        30
+                    ]
+                },
                 "7": {
                     "image": "data/screenshots/demo/IMG_9418.PNG",
                     "value": "11.97.",

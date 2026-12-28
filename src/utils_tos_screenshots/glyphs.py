@@ -82,7 +82,12 @@ def segment_field(
     value: str,
     bbox: tuple[int, int, int, int] | None = None,
 ) -> list[Glyph]:
-    """Split a region into one glyph per character of ``value``."""
+    """Split a region into one glyph per character of ``value``.
+
+    Each glyph uses a FIXED height (the full field height), so every character
+    shares the same top and bottom. The ink is bottom-aligned within that fixed
+    cell, padded with the background above.
+    """
     x, y, w, h = field_.bbox if bbox is None else bbox
     region = image[y : y + h, x : x + w].astype(np.float32)
     gray = _grayscale(region)
@@ -101,9 +106,15 @@ def segment_field(
             f"found {len(runs)} column runs in bbox {[x, y, w, h]}."
         )
 
+    # The full field's vertical extent (the fixed height shared by all glyphs).
+    ys_all = np.where(mask.any(axis=1))[0]
+    top_full = int(ys_all.min())
+    bottom_full = int(ys_all.max())
+    cell_h = bottom_full - top_full + 1
+
     glyphs: list[Glyph] = []
     for (c0, c1), ch in zip(runs, value):
-        cell_bbox = (x + c0, y, c1 - c0 + 1, h)
+        cell_bbox = (x + c0, y + top_full, c1 - c0 + 1, cell_h)
         cell_mask = mask[:, c0 : c1 + 1]
         ys, xs = np.where(cell_mask)
         ink_top_offset = int(ys.min())
@@ -111,22 +122,36 @@ def segment_field(
         ink_left_offset = int(xs.min())
         ink_right_offset = int(xs.max())
 
+        # Fixed-height cell: the ink is bottom-aligned within the full cell,
+        # padded with the background above (and below, if any).
+        ink_w = ink_right_offset - ink_left_offset + 1
+        ink_h = ink_bottom_offset - ink_top_offset + 1
+        top_pad = ink_top_offset - top_full
+        bottom_pad = bottom_full - ink_bottom_offset
+
+        cell_rgb = np.zeros((cell_h, ink_w, 3), dtype=np.uint8)
+        cell_rgb[:] = bg_rgb
+        cell_rgb[top_pad : top_pad + ink_h, :] = region[
+            ink_top_offset : ink_bottom_offset + 1,
+            c0 + ink_left_offset : c0 + ink_right_offset + 1,
+        ].astype(np.uint8)
+
+        cell_mask_full = np.zeros((cell_h, ink_w), dtype=bool)
+        cell_mask_full[top_pad : top_pad + ink_h, :] = mask[
+            ink_top_offset : ink_bottom_offset + 1,
+            c0 + ink_left_offset : c0 + ink_right_offset + 1,
+        ]
+
         glyphs.append(
             Glyph(
                 char=ch,
                 cell_bbox=cell_bbox,
                 ink_left=x + c0 + ink_left_offset,
-                ink_top=y + ink_top_offset,
-                ink_w=ink_right_offset - ink_left_offset + 1,
-                ink_h=ink_bottom_offset - ink_top_offset + 1,
-                ink_rgb=region[
-                    ink_top_offset : ink_bottom_offset + 1,
-                    c0 + ink_left_offset : c0 + ink_right_offset + 1,
-                ].astype(np.uint8),
-                ink_mask=mask[
-                    ink_top_offset : ink_bottom_offset + 1,
-                    c0 + ink_left_offset : c0 + ink_right_offset + 1,
-                ],
+                ink_top=y + top_full,
+                ink_w=ink_w,
+                ink_h=cell_h,
+                ink_rgb=cell_rgb,
+                ink_mask=cell_mask_full,
             )
         )
     return glyphs

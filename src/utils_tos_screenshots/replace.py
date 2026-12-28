@@ -29,10 +29,10 @@ def _repaint_cell(
 def _paste_glyph(image: np.ndarray, src: glyphs.Glyph, target: glyphs.Glyph) -> None:
     tx, ty, _tw, _th = target.cell_bbox
 
-    # Left-align horizontally (paste at the target's ink left edge) and
-    # bottom-align vertically so digits share the same baseline.
-    dest_left = tx + target.dx
-    dest_top = ty + target.dy + (target.ink_h - src.ink_h)
+    # The source glyph is a fixed-height cell (same height as the target cell),
+    # so paste it at the target's cell top. Center horizontally in the cell.
+    dest_left = tx + (target.cell_bbox[2] - src.ink_w) // 2
+    dest_top = ty
 
     _paste_ink(image, src.ink_rgb, src.ink_mask, dest_left, dest_top)
 
@@ -68,7 +68,8 @@ def _render_variable(
     out = image.copy()
 
     origin_x = box_glyphs[0].ink_left
-    baseline = max(g.ink_top + g.ink_h - 1 for g in box_glyphs)
+    # Fixed-height glyphs share the same cell top (the full field's top).
+    cell_top = box_glyphs[0].ink_top
 
     bx, by, bw, bh = box
     bg_rgb = glyphs.estimate_background(out[by : by + bh, bx : bx + bw])
@@ -77,8 +78,7 @@ def _render_variable(
     x = origin_x
     for ch in new_value:
         g = glyphs.get_glyph(ch, field_, box_glyphs, cache)
-        top = baseline - (g.ink_h - 1)
-        _paste_ink(out, g.ink_rgb, g.ink_mask, x, top)
+        _paste_ink(out, g.ink_rgb, g.ink_mask, x, cell_top)
         x += g.ink_w + _ADVANCE_GAP
 
     return out
