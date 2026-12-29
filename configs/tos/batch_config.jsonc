@@ -1,7 +1,7 @@
 {
-    "input_image_folder": "data/screenshots/tos/demo/261228",
-    "output_image_folder": "data/screenshots/tos/results/261228_32_batch",
-    "screenshot_live_folder": "data/screenshots/tos/live/261228_2",
+    "input_image_folder": "data/screenshots/tos/demo/261229_2",
+    "output_image_folder": "data/screenshots/tos/results/261229_01_batch",
+    "screenshot_live_folder": "data/screenshots/tos/live/261229",
     "account_individual": true,
     "replace_bottom": true,
     "replace_trade_number": true,
