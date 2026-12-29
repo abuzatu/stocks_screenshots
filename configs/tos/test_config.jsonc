@@ -1,0 +1,16 @@
+{
+    "input_image": "data/screenshots/tos/demo/261228/IMG_9450.PNG",
+    "output_image": "data/screenshots/tos/results/261229Test01.png",
+    "account_individual": true,
+    "replace_bottom": true,
+    "replace_trade_number": true,
+    "screenshot_live_folder": "data/screenshots/tos/live/261228",
+    "trade_number": "1009129728745",
+    // "order_limit": "12.29",
+    // "order_date": "26/12/2026",
+    // "order_time": "22:57",
+    // "filled_price": "13.67",
+    // "filled_date": "26/12/2026",
+    // "filled_time": "22:57",
+    "shares": "1700"
+}

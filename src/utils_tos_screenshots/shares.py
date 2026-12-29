@@ -106,7 +106,7 @@ def _replace_same_length(
         if new_ch not in spot["glyph_sources"]:
             raise KeyError(
                 f"No glyph source for character {new_ch!r} in a shares spot. "
-                f"Add it to configs/shares.json for this spot's font."
+                f"Add it to configs/tos/shares.json for this spot's font."
             )
 
         cell_index = j + 1  # run 0 is the leading '+'
@@ -141,7 +141,7 @@ def _render_variable(
         if ch not in spot["glyph_sources"]:
             raise KeyError(
                 f"No glyph source for character {ch!r} in a shares spot. "
-                f"Add it to configs/shares.json for this spot's font."
+                f"Add it to configs/tos/shares.json for this spot's font."
             )
 
     run_glyphs = [_load_glyph(spot["glyph_sources"][ch], cache) for ch in display]
