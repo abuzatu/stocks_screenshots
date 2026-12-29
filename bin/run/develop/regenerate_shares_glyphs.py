@@ -1,67 +1,70 @@
- De"""Regenerate shares glyph sources using known share values (not OCR).
+"""Regenerate shares glyph sources from verified FILLED-order images.
 
-The share value is rendered as ``+{value}.0``. We use a hardcoded mapping of
-image -> share value (determined from the full-image scan) to find the correct
-run index for each digit.
+Each glyph source's ``run`` is the character's position in the source image's
+segmented value: run 0 is '+', run i+1 is the digit at position i, and the '.0'
+suffix is merged into the final run.
 """
 import json
 
+from utils_tos_screenshots import io, shares
+
 SHARES = "configs/shares.json"
 
-# image -> share value (digits only), from the full-image scan.
-KNOWN_VALUES = {
-    "IMG_9414.PNG": "200",
-    "IMG_9434.PNG": "100",
-    "IMG_9125 3.PNG": "19764",
-    "IMG_9444.PNG": "197",
-    "IMG_9430.PNG": "1175",
-    "IMG_9442.PNG": "1702",
-    "IMG_9137.PNG": "922",
-    "IMG_9130 2.PNG": "2472",
-    "IMG_9471.PNG": "8888",
-    "IMG_9470.PNG": "1800",
-    "IMG_9431.PNG": "1932",
-    "IMG_9440.PNG": "2212",
-    "IMG_9432.PNG": "200",
-    "IMG_9427.PNG": "211",
-    "IMG_9417.PNG": "29901",
-    "IMG_9415.PNG": "44100",
-}
+# Verified FILLED-order share values (digits only), from full-image scans.
+# (image_path, value)
+FILLED_VALUES = [
+    ("data/screenshots/demo/IMG_9414.PNG", "200"),
+    ("data/screenshots/demo/IMG_9434.PNG", "100"),
+    ("data/screenshots/demo/IMG_9431.PNG", "1932"),
+    ("data/screenshots/demo/261229/IMG_9477.PNG", "1678"),
+    ("data/screenshots/demo/261229/IMG_9480.PNG", "1986"),
+    ("data/screenshots/demo/261229/IMG_9481.PNG", "1554"),
+]
+
+
+def find_run(image, bbox, value, ch):
+    """Return the run index of ``ch`` in the segmented value, or -1."""
+    runs = shares._segment_runs(image, bbox)
+    n = len(value)
+    if ch == "+":
+        return 0
+    if ch == ".":
+        # '.' is part of the merged '.0' suffix, the last run.
+        return len(runs) - 1
+    # digit: its position in the value + 1 (after the '+')
+    idx = value.find(ch)
+    if idx < 0:
+        return -1
+    run = idx + 1
+    return run if run < len(runs) else -1
 
 
 def main():
     raw = json.loads(open(SHARES).read())
 
-    for spot in raw["spots"]:
-        bbox = spot["erase_bbox"]
-        # For each digit 0-9, find an image whose value contains it, and the
-        # run index (the '+' prefix is run 0, then digits, then '.', '0').
-        glyph_sources = {}
-        # '+' and '.' are always present.
-        for ch in "+.":
-            for img_name, value in KNOWN_VALUES.items():
-                display = "+" + value + ".0"
-                if ch in display:
-                    glyph_sources[ch] = {
-                        "image": f"data/screenshots/demo/{img_name}",
-                        "bbox": list(bbox),
-                        "run": display.index(ch),
-                    }
-                    break
+    # Pre-load all source images (once).
+    images = {img_path: io.load_image(img_path) for img_path, _ in FILLED_VALUES}
 
-        for digit in "0123456789":
-            for img_name, value in KNOWN_VALUES.items():
-                display = "+" + value + ".0"
-                if digit in value:
-                    glyph_sources[digit] = {
-                        "image": f"data/screenshots/demo/{img_name}",
+    for spot_idx, spot in enumerate(raw["spots"]):
+        bbox = spot["erase_bbox"]
+        glyph_sources = {}
+
+        for ch in "+.0123456789":
+            for img_path, value in FILLED_VALUES:
+                if ch not in value and ch not in "+.":
+                    continue
+                img = images[img_path]
+                run = find_run(img, bbox, value, ch)
+                if run >= 0:
+                    glyph_sources[ch] = {
+                        "image": img_path,
                         "bbox": list(bbox),
-                        "run": display.index(digit),
+                        "run": run,
                     }
                     break
 
         spot["glyph_sources"] = glyph_sources
-        print(f"spot {bbox}: {len(glyph_sources)} glyphs -> {sorted(glyph_sources)}")
+        print(f"spot {spot_idx} {bbox}: {len(glyph_sources)} glyphs -> {sorted(glyph_sources)}")
 
     with open(SHARES, "w") as fh:
         json.dump(raw, fh, indent=4)

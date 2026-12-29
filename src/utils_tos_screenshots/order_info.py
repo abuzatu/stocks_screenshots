@@ -22,6 +22,8 @@ from utils_tos_screenshots import ocr
 _TICKER_BBOX = (0, 400, 400, 100)  # stock name (e.g. "EDHL")
 _ORDER_ROW_BBOX = (0, 560, 400, 40)  # "SELL @9.28 LMT" / "BUY MKT"
 _SHARES_BBOX = (48, 517, 160, 20)  # "+19000.0"
+# The "TRADE FILLS" header appears only on FILLED orders (y ~700-800).
+_FILLS_HEADER_BBOX = (0, 700, 400, 100)  # "TRADE FILLS" (FILLED) vs "Cancel Order" (WORKING)
 
 
 def _clean_ticker(text: str) -> str:
@@ -73,3 +75,15 @@ def read_shares(image: np.ndarray) -> str:
     if len(digits) > 1 and digits.endswith("0"):
         digits = digits[:-1]
     return digits
+
+
+def read_order_state(image: np.ndarray) -> str:
+    """Return 'FILLED' or 'WORKING' by detecting the fills table.
+
+    FILLED orders show a "TRADE FILLS" header (and a fills table) around y 700-800;
+    WORKING orders show "Cancel Order" / "Cancel/Replace Order" buttons instead.
+    """
+    text = ocr.ocr_text(image, _FILLS_HEADER_BBOX, psm="6").upper()
+    if "FILL" in text or "FILLS" in text:
+        return "FILLED"
+    return "WORKING"
