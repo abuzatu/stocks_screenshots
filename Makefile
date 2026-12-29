@@ -1,4 +1,4 @@
-.PHONY: venv test batch folder
+.PHONY: venv test batch folder ibkr
 
 venv:
 	python3 -m venv venv_stocks_screenshots
@@ -16,3 +16,7 @@ batch:
 # Create the demo/live/results folders for a given date, e.g. `make folder DATE=261228`.
 folder:
 	mkdir -p data/screenshots/demo/$(DATE) data/screenshots/live/$(DATE) data/screenshots/results/$(DATE)_batch
+
+# Remove the Account value from every IBKR demo screenshot.
+ibkr:
+	PYTHONPATH=src python3 bin/run/ibkr_remove_account.py
