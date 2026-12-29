@@ -63,7 +63,7 @@
                     "bbox": [
                         164,
                         566,
-                        93,
+                        80,
                         30
                     ]
                 },
@@ -77,9 +77,19 @@
                         30
                     ]
                 },
+                "6": {
+                    "image": "data/screenshots/tos/live/261229/IMG_8883.PNG",
+                    "value": "9.46",
+                    "bbox": [
+                        164,
+                        566,
+                        80,
+                        30
+                    ]
+                },
                 "7": {
                     "image": "data/screenshots/tos/demo/IMG_9418.PNG",
-                    "value": "11.97.",
+                    "value": "11.97",
                     "bbox": [
                         164,
                         566,
@@ -99,7 +109,7 @@
                 },
                 "9": {
                     "image": "data/screenshots/tos/demo/IMG_9418.PNG",
-                    "value": "11.97.",
+                    "value": "11.97",
                     "bbox": [
                         164,
                         566,
