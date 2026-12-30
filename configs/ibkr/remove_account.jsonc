@@ -1,0 +1,9 @@
+{
+    // Folder of IBKR demo screenshots to process (all images in it).
+    // "input_image_folder": "data/screenshots/ibkr/demo",
+    // Folder to write the results into.
+    "output_image_folder": "data/screenshots/ibkr/results",
+    // Optional: process just this one file instead of the whole folder.
+    // When set, it overrides input_image_folder. Leave empty to process all.
+    "input_image": "data/screenshots/ibkr/demo/261230_IBKR_805_9.33.png"
+}

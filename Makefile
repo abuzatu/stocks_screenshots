@@ -1,4 +1,4 @@
-.PHONY: venv test batch folder ibkr account_size
+.PHONY: venv test batch folder ibkr ibkr-one account_size
 
 venv:
 	python3 -m venv venv_stocks_screenshots
@@ -17,9 +17,16 @@ batch:
 folder:
 	mkdir -p data/screenshots/tos/demo/$(DATE) data/screenshots/tos/live/$(DATE) data/screenshots/tos/results/$(DATE)_batch
 
-# Remove the Account value from every IBKR demo screenshot.
+# Remove the Account value from every IBKR demo screenshot (folder mode).
 ibkr:
-	PYTHONPATH=src python3 bin/run/ibkr/scripts/ibkr_remove_account.py
+	PYTHONPATH=src python3 bin/run/ibkr/scripts/ibkr_remove_account.py \
+	"@configs/ibkr/remove_account.jsonc"
+
+# Remove the Account value from a single IBKR screenshot, e.g.
+#   make ibkr-one FILE=data/screenshots/ibkr/demo/261230_IBKR_805_9.33.png
+ibkr-one:
+	PYTHONPATH=src python3 bin/run/ibkr/scripts/ibkr_remove_account.py \
+	"@configs/ibkr/remove_account.jsonc" --input-image $(FILE)
 
 # Inflate the displayed account size (e.g. 23,235.96 -> 99,235.96).
 account_size:
