@@ -215,30 +215,49 @@ def _redraw_spot(image: np.ndarray, spot: dict, value: str, cache: dict) -> None
         return
 
     # Different length: erase the whole number region (sign + digits + suffix)
-    # with a small margin, then re-render the sign, digits and suffix left-to-right.
+    # with a small margin, then re-render.
     x0, y0, w0, h0 = bbox
     m = 6
     image[max(0, y0 - m) : y0 + h0 + m, max(0, x0 - m) : x0 + w0 + m] = 0
-
-    _paste_rgb(image, sign[4], sign[0], sign[1])
 
     gap = (
         digit_cells[1][0] - (digit_cells[0][0] + digit_cells[0][2])
         if len(digit_cells) >= 2
         else _DEFAULT_GAP
     )
-    old_width = (digit_cells[-1][0] + digit_cells[-1][2]) - digit_cells[0][0]
 
-    cx = digit_cells[0][0]
     baseline = digit_cells[0][1] + digit_cells[0][3] - 1
-    for ch in value:
-        g = tint(load(ch))
-        _paste_glyph_bottom(image, g, cx, baseline)
-        cx += g[2] + gap
-    new_width = (cx - gap) - digit_cells[0][0]
-    dx = new_width - old_width
-    for s in suffix:
-        _paste_rgb(image, s[4], s[0] + dx, s[1])
+    new_glyphs = [tint(load(ch)) for ch in value]
+
+    if spot.get("align") == "right":
+        # Right-aligned (the total): the value ends at the original value's right
+        # edge and extends LEFT for extra digits, so it never cuts into the
+        # "@ price" that follows.
+        right_edge = digit_cells[-1][0] + digit_cells[-1][2]
+        cx = right_edge
+        for g in reversed(new_glyphs):
+            _paste_glyph_bottom(image, g, cx - g[2], baseline)
+            cx -= g[2] + gap
+        # Paste the sign to the left of the first digit.
+        sign_x = cx - sign[2]
+        _paste_rgb(image, sign[4], sign_x, sign[1])
+        # The suffix (".0") stays at its original position (right after the
+        # value's fixed right edge).
+        for s in suffix:
+            _paste_rgb(image, s[4], s[0], s[1])
+    else:
+        # Left-aligned (summary/fills): render left-to-right from the first
+        # digit's position, then shift the suffix by the width change.
+        _paste_rgb(image, sign[4], sign[0], sign[1])
+        cx = digit_cells[0][0]
+        for g in new_glyphs:
+            _paste_glyph_bottom(image, g, cx, baseline)
+            cx += g[2] + gap
+        old_width = (digit_cells[-1][0] + digit_cells[-1][2]) - digit_cells[0][0]
+        new_width = (cx - gap) - digit_cells[0][0]
+        dx = new_width - old_width
+        for s in suffix:
+            _paste_rgb(image, s[4], s[0] + dx, s[1])
 
 
 def replace_shares(image: np.ndarray, config: dict, value: str) -> np.ndarray:
