@@ -1,13 +1,11 @@
 """Shares (quantity) replacement for TOS screenshots.
 
-The shares value appears with a leading ``+`` and, in some spots, a trailing
-``.0``. Only the digit string varies.
-
-When the new value has the same number of digits as the original, we keep the
-original ``+``, ``.0`` and unchanged digits exactly in place and only swap the
-changed digit glyphs in their original cells (preserving the exact font and
-spacing). When the length differs, we re-render the full string with measured
-advances and left/right alignment.
+Each spot shows the shares as ``sign + digits + (".0")``. We learn digit glyphs
+as fixed-height cells (the full number's height plus a small margin above and
+below), exactly like the trade number, so every digit shares the same top and
+bottom. When rendering, the old digit's full cell is erased to black and the new
+digit is pasted at the same cell top (centred horizontally). The ink colour is
+re-tinted to match the live screenshot (green for BUY, red for SELL).
 """
 from __future__ import annotations
 
@@ -16,6 +14,7 @@ import numpy as np
 from utils_tos_screenshots import glyphs, io
 
 _DEFAULT_GAP = 4
+_PAD = 2
 
 
 def _threshold_mask(gray: np.ndarray, bg: float) -> np.ndarray:
@@ -36,133 +35,210 @@ def _segment_runs(image: np.ndarray, bbox: list[int]) -> list[tuple]:
         cell = mask[:, c0 : c1 + 1]
         ys = np.where(cell.any(axis=1))[0]
         xs = np.where(cell.any(axis=0))[0]
-        ink_top = y + int(ys.min())
-        ink_left = x + c0 + int(xs.min())
-        ink_h = int(ys.max() - ys.min()) + 1
-        ink_w = int(xs.max() - xs.min()) + 1
-        ink_mask = cell[int(ys.min()) : int(ys.max()) + 1, int(xs.min()) : int(xs.max()) + 1]
-        ink_rgb = region[
-            int(ys.min()) : int(ys.max()) + 1,
-            c0 + int(xs.min()) : c0 + int(xs.max()) + 1,
-        ].astype(np.uint8)
-        result.append((ink_left, ink_top, ink_w, ink_h, ink_rgb, ink_mask))
+        result.append(
+            (
+                x + c0 + int(xs.min()),
+                y + int(ys.min()),
+                int(xs.max() - xs.min()) + 1,
+                int(ys.max() - ys.min()) + 1,
+                region[
+                    int(ys.min()) : int(ys.max()) + 1,
+                    c0 + int(xs.min()) : c0 + int(xs.max()) + 1,
+                ].astype(np.uint8),
+                cell[int(ys.min()) : int(ys.max()) + 1, int(xs.min()) : int(xs.max()) + 1],
+            )
+        )
     return result
 
 
-def _segment_cells(image: np.ndarray, bbox: list[int]) -> list[tuple[int, int, int, int]]:
-    """Return the full (x, y, w, h) cell of each bright column run."""
+def _segment_fixed_height(
+    image: np.ndarray, bbox: list[int], pad: int = _PAD
+) -> list[tuple]:
+    """Segment the number into fixed-height cells.
+
+    Each tuple is ``(cell_left, cell_top, cell_w, cell_h, rgb, mask)`` where
+    ``cell_h`` is identical for every run (the full number height plus ``pad``
+    above and below), so re-rendered digits share one top and bottom.
+    """
     x, y, w, h = bbox
     region = image[y : y + h, x : x + w].astype(np.float32)
     gray = region.mean(axis=2)
     bg = float(np.median(gray))
     mask = _threshold_mask(gray, bg)
-    return [(x + c0, y, c1 - c0 + 1, h) for c0, c1 in glyphs._column_runs(mask)]
+
+    ys = np.where(mask.any(axis=1))[0]
+    if len(ys) == 0:
+        return []
+    top = max(0, int(ys.min()) - pad)
+    bottom = min(h - 1, int(ys.max()) + pad)
+    cell_h = bottom - top + 1
+
+    cells: list[tuple] = []
+    for c0, c1 in glyphs._column_runs(mask):
+        cell = mask[:, c0 : c1 + 1]
+        xs = np.where(cell.any(axis=0))[0]
+        cells.append(
+            (
+                x + c0 + int(xs.min()),
+                y + top,
+                int(xs.max() - xs.min()) + 1,
+                cell_h,
+                region[
+                    top : bottom + 1,
+                    c0 + int(xs.min()) : c0 + int(xs.max()) + 1,
+                ].astype(np.uint8),
+                mask[top : bottom + 1, c0 + int(xs.min()) : c0 + int(xs.max()) + 1],
+            )
+        )
+    return cells
 
 
 def _load_glyph(src: dict, cache: dict) -> tuple:
     key = (src["image"], tuple(src["bbox"]), src["run"])
     if key not in cache:
         image = io.load_image(src["image"])
-        runs = _segment_runs(image, src["bbox"])
-        cache[key] = runs[src["run"]]
+        cells = _segment_fixed_height(image, src["bbox"])
+        cache[key] = cells[src["run"]]
     return cache[key]
 
 
-def _paste_ink(image: np.ndarray, glyph: tuple, x: int, baseline: int) -> None:
-    _left, _top, ink_w, ink_h, ink_rgb, ink_mask = glyph
-    dest_top = baseline - (ink_h - 1)
+def _spot_ink_color(image: np.ndarray, spot: dict):
+    """Return the pure ink colour of the shares text in ``spot``, or ``None``."""
+    x, y, w, h = spot["erase_bbox"]
+    region = image[y : y + h, x : x + w].astype(np.float32)
+    gray = region.mean(axis=2)
+    bg = float(np.median(gray))
+    mask = _threshold_mask(gray, bg)
+    if not mask.any():
+        return None
+    pixels = region[mask]
+    intensity = pixels.max(axis=1)
+    order = np.argsort(intensity)[::-1]
+    top = pixels[order[: max(1, len(pixels) // 4)]]
+    return top.mean(axis=0)
 
-    x0 = max(0, x)
-    y0 = max(0, dest_top)
-    x1 = min(image.shape[1], x + ink_w)
-    y1 = min(image.shape[0], dest_top + ink_h)
+
+def _recolor_glyph(glyph: tuple, target_color) -> tuple:
+    """Tint ``glyph`` so its ink uses ``target_color`` (keeping shape + AA)."""
+    left, top, w, h, rgb, mask = glyph
+    f = rgb.astype(np.float32)
+    value = f.max(axis=2)
+    src_max = float(value[mask].max()) if mask.any() else float(value.max())
+    if src_max <= 0:
+        return glyph
+    alpha = np.clip(value / src_max, 0.0, 1.0)[..., None]
+    new_rgb = (alpha * np.asarray(target_color, dtype=np.float32)).astype(np.uint8)
+    return (left, top, w, h, new_rgb, mask)
+
+
+def _paste_rgb(image: np.ndarray, rgb: np.ndarray, left: int, top: int) -> None:
+    """Paste an ``(h, w, 3)`` RGB block at (left, top)."""
+    h, w = rgb.shape[:2]
+    x0 = max(0, left)
+    y0 = max(0, top)
+    x1 = min(image.shape[1], left + w)
+    y1 = min(image.shape[0], top + h)
     if x1 <= x0 or y1 <= y0:
         return
-
-    # Copy the full tight glyph rectangle (its antialiasing and black background
-    # included) so it blends seamlessly instead of leaving a hard mask edge.
-    image[y0:y1, x0:x1] = ink_rgb[y0 - dest_top : y1 - dest_top, x0 - x : x1 - x]
+    image[y0:y1, x0:x1] = rgb[y0 - top : y1 - top, x0 - left : x1 - left]
 
 
-def _replace_same_length(
-    image: np.ndarray,
-    spot: dict,
-    old_digits: str,
-    new_digits: str,
-    cache: dict,
+def _paste_glyph_bottom(
+    image: np.ndarray, glyph: tuple, left: int, bottom: int
 ) -> None:
-    """Replace each changed digit in place, keeping the original positions."""
-    cells = _segment_cells(image, spot["erase_bbox"])
-    baseline = spot["baseline"]
+    """Paste a glyph's ink so its bottom aligns with ``bottom`` (baseline).
 
-    ex, ey, ew, eh = spot["erase_bbox"]
-    erase_region = image[ey : ey + eh, ex : ex + ew]
-    bg = np.median(erase_region.reshape(-1, 3), axis=0).astype(np.uint8)
-
-    for j, new_ch in enumerate(new_digits):
-        if new_ch == old_digits[j]:
-            continue
-
-        if new_ch not in spot["glyph_sources"]:
-            raise KeyError(
-                f"No glyph source for character {new_ch!r} in a shares spot. "
-                f"Add it to configs/tos/shares.json for this spot's font."
-            )
-
-        cell_index = j + 1  # run 0 is the leading '+'
-        if cell_index >= len(cells):
-            raise ValueError("Not enough column runs for the digit positions.")
-
-        cx, cy, cw, ch = cells[cell_index]
-
-        x0 = max(0, cx - 1)
-        x1 = min(image.shape[1], cx + cw + 1)
-        image[cy : cy + ch, x0:x1] = bg
-
-        new_glyph = _load_glyph(spot["glyph_sources"][new_ch], cache)
-        left = cx
-        _paste_ink(image, new_glyph, left, baseline)
+    The glyph is ``(cell_left, cell_top, w, h, rgb, mask)``. We find the ink's
+    bottom row within the cell and paste the full cell so that row lands on
+    ``bottom``. This makes glyphs from different source images (with slightly
+    different cell heights) align on a common baseline.
+    """
+    _left, _top, w, h, rgb, mask = glyph
+    ys = np.where(mask.any(axis=1))[0]
+    if len(ys) == 0:
+        return
+    ink_bottom = int(ys.max())
+    top = bottom - ink_bottom
+    _paste_rgb(image, rgb, left, top)
 
 
-def _render_variable(
-    image: np.ndarray,
-    spot: dict,
-    display: str,
-    cache: dict,
-) -> None:
-    ex, ey, ew, eh = spot["erase_bbox"]
-    bg = glyphs.estimate_background(image[ey : ey + eh, ex : ex + ew])
-    image[ey : ey + eh, ex : ex + ew] = bg
+def _redraw_spot(image: np.ndarray, spot: dict, value: str, cache: dict) -> None:
+    """Render the shares digits using fixed-height glyph cells.
 
-    baseline = spot["baseline"]
-    advances = spot.get("advances", {})
+    Each digit is erased to black within its full cell and the new glyph is
+    pasted at the same cell top, centered horizontally, exactly like the trade
+    number rendering.
+    """
+    bbox = spot["erase_bbox"]
+    cells = _segment_fixed_height(image, bbox)
+    if not cells:
+        return
 
-    for ch in display:
+    n_old = len(str(spot["old_digits"]))
+    sign = cells[0]
+    digit_cells = cells[1 : 1 + n_old]
+    suffix = cells[1 + n_old :] if len(cells) > 1 + n_old else []
+
+    target_color = _spot_ink_color(image, spot)
+
+    def tint(glyph):
+        return _recolor_glyph(glyph, target_color) if target_color is not None else glyph
+
+    def load(ch):
         if ch not in spot["glyph_sources"]:
             raise KeyError(
                 f"No glyph source for character {ch!r} in a shares spot. "
                 f"Add it to configs/tos/shares.json for this spot's font."
             )
+        return _load_glyph(spot["glyph_sources"][ch], cache)
 
-    run_glyphs = [_load_glyph(spot["glyph_sources"][ch], cache) for ch in display]
+    if len(value) == n_old:
+        # In-place: erase each digit's cell with a large vertical margin (to remove
+        # the '9' descender and faint antialiased edges) but a small horizontal
+        # margin (so we never scrape the neighbouring digit), then paste the new
+        # glyph bottom-aligned to the old cell's baseline, centered horizontally.
+        vy = 6
+        hx = 2
+        for i, ch in enumerate(value):
+            old = digit_cells[i]
+            g = tint(load(ch))
 
-    steps = []
-    for i, ch in enumerate(display):
-        glyph = run_glyphs[i]
-        if i == len(display) - 1:
-            steps.append(glyph[2])
-        else:
-            steps.append(advances.get(ch, glyph[2] + _DEFAULT_GAP))
+            old_left, old_top, old_w, old_h = old[0], old[1], old[2], old[3]
+            image[
+                max(0, old_top - vy) : old_top + old_h + vy,
+                max(0, old_left - hx) : old_left + old_w + hx,
+            ] = 0
 
-    total = sum(steps)
-    if spot.get("align") == "right":
-        x = spot["right_edge"] - total + 1
-    else:
-        x = spot["start_x"]
+            x = old_left + (old_w - g[2]) // 2
+            baseline = old_top + old_h - 1
+            _paste_glyph_bottom(image, g, x, baseline)
+        return
 
-    for i, glyph in enumerate(run_glyphs):
-        _paste_ink(image, glyph, x, baseline)
-        x += steps[i]
+    # Different length: erase the whole number region (sign + digits + suffix)
+    # with a small margin, then re-render the sign, digits and suffix left-to-right.
+    x0, y0, w0, h0 = bbox
+    m = 6
+    image[max(0, y0 - m) : y0 + h0 + m, max(0, x0 - m) : x0 + w0 + m] = 0
+
+    _paste_rgb(image, sign[4], sign[0], sign[1])
+
+    gap = (
+        digit_cells[1][0] - (digit_cells[0][0] + digit_cells[0][2])
+        if len(digit_cells) >= 2
+        else _DEFAULT_GAP
+    )
+    old_width = (digit_cells[-1][0] + digit_cells[-1][2]) - digit_cells[0][0]
+
+    cx = digit_cells[0][0]
+    baseline = digit_cells[0][1] + digit_cells[0][3] - 1
+    for ch in value:
+        g = tint(load(ch))
+        _paste_glyph_bottom(image, g, cx, baseline)
+        cx += g[2] + gap
+    new_width = (cx - gap) - digit_cells[0][0]
+    dx = new_width - old_width
+    for s in suffix:
+        _paste_rgb(image, s[4], s[0] + dx, s[1])
 
 
 def replace_shares(image: np.ndarray, config: dict, value: str) -> np.ndarray:
@@ -170,10 +246,5 @@ def replace_shares(image: np.ndarray, config: dict, value: str) -> np.ndarray:
     out = image
     cache: dict = {}
     for spot in config["spots"]:
-        old_digits = str(spot["old_digits"])
-        if len(value) == len(old_digits):
-            _replace_same_length(out, spot, old_digits, value, cache)
-        else:
-            display = spot["format"].replace("{value}", value)
-            _render_variable(out, spot, display, cache)
+        _redraw_spot(out, spot, str(value), cache)
     return out

@@ -1,0 +1,91 @@
+h{
+    // Ground-truth labels for TOS screenshots.
+    //
+    // Each entry maps an image basename to its ACTUAL shares value (the quantity
+    // shown in the summary spot0). The fills table (spot1/spot2) shows the same
+    // quantity for FILLED orders.
+    //
+    // This is the authoritative source for learning digit glyphs. The values are
+    // human-verified (read from the TOS app, not OCR).
+    //
+    // Format: "IMG_XXXX.PNG": "shares_value"  (the sign is inferred from the
+    // order side: SELL = "-", BUY = "+").
+    //
+    // Fill in the values you know; the glyph learner will use these to label
+    // each digit run correctly.
+    "images": {
+        "IMG_9450.PNG": "1900",
+        "IMG_9451.PNG": "700",
+        "IMG_9452.PNG": "900",
+        "IMG_9453.PNG": "50",
+        "IMG_9454.PNG": "100",
+        "IMG_9455 2.PNG": "1000",
+        "IMG_9456 2.PNG": "1000",
+        "IMG_9457 2.PNG": "500",
+        "IMG_9458 2.PNG": "100",
+        "IMG_9459 2.PNG": "200",
+        "IMG_9476.PNG": "2748",
+        "IMG_9477.PNG": "1678",
+        "IMG_9478.PNG": "1300",
+        "IMG_9479.PNG": "100",
+        "IMG_9480.PNG": "1986",
+        "IMG_9481.PNG": "1554",
+        "IMG_9482.PNG": "1400",
+        "IMG_9483.PNG": "103",
+        "IMG_9484.PNG": "100",
+        "IMG_9485.PNG": "100",
+        "IMG_9488.PNG": "900",
+        "IMG_9414.PNG": "200",
+        "IMG_9415.PNG": "100",
+        "IMG_9416.PNG": "100",
+        "IMG_9417.PNG": "29901",
+        "IMG_9418.PNG": "200",
+        "IMG_9419.PNG": "200",
+        "IMG_9420.PNG": "500",
+        "IMG_9421.PNG": "100",
+        "IMG_9422.PNG": "100",
+        "IMG_9423.PNG": "700",
+        "IMG_9424.PNG": "100",
+        "IMG_9425.PNG": "100",
+        "IMG_9426.PNG": "100",
+        "IMG_9427.PNG": "200",
+        "IMG_9428.PNG": "100",
+        "IMG_9429.PNG": "0",
+        "IMG_9430.PNG": "175",
+        "IMG_9431.PNG": "932",
+        "IMG_9432.PNG": "200",
+        "IMG_9433.PNG": "200",
+        "IMG_9434.PNG": "100",
+        "IMG_9435.PNG": "200",
+        "IMG_9436.PNG": "700",
+        "IMG_9437.PNG": "100",
+        "IMG_9438.PNG": "100",
+        "IMG_9439.PNG": "200",
+        "IMG_9440.PNG": "212",
+        "IMG_9441.PNG": "932",
+        "IMG_9442.PNG": "702",
+        "IMG_9443.PNG": "702",
+        "IMG_9444.PNG": "970",
+        "IMG_9445.PNG": "970",
+        "IMG_9446.PNG": "970",
+        "IMG_9447.PNG": "970",
+        "IMG_9448.PNG": "970",
+        "IMG_9449.PNG": "500",
+        "IMG_9470.PNG": "215",
+        "IMG_9471.PNG": "215",
+        "IMG_9472.PNG": "215",
+        "IMG_9460 2.PNG": "128",
+        "IMG_9461 2.PNG": "128",
+        "IMG_9462.PNG": "128",
+        "IMG_9463.PNG": "217",
+        "IMG_9464.PNG": "217",
+        "IMG_9465.PNG": "217",
+        "IMG_9466.PNG": "217",
+        "IMG_9467.PNG": "217",
+        "IMG_9468.PNG": "217",
+        "IMG_8883.PNG": "7",
+        "IMG_8886.PNG": "1",
+        "IMG_8887.PNG": "1",
+        "IMG_8888.PNG": "1"
+    }
+}
